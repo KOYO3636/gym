@@ -1,0 +1,3148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GymFlow Marrakech · إدارة الصالات الرياضية</title>
+  <meta name="theme-color" content="#be2944">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f5f7;
+      --surface: #ffffff;
+      --surface-2: #faf8f9;
+      --ink: #1c191b;
+      --muted: #6e656a;
+      --accent: #be2944;
+      --accent-hover: #a11f37;
+      --accent-soft: #fdf0f3;
+      --line: #e9e2e5;
+      --sidebar: #111014;
+      --sidebar-ink: #d4cbd0;
+    }
+    html[data-theme="dark"] {
+      --bg: #121014;
+      --surface: #1b171d;
+      --surface-2: #241e26;
+      --ink: #f5eff2;
+      --muted: #a699a1;
+      --accent: #e0435f;
+      --accent-hover: #c9334d;
+      --accent-soft: #3a1d26;
+      --line: #332930;
+      --sidebar: #0b0a0d;
+      --sidebar-ink: #c7bcc2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .surface { background: var(--surface); border: 1px solid var(--line); }
+    .surface-2 { background: var(--surface-2); border: 1px solid var(--line); }
+    .muted { color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px;
+      background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 13px;
+      cursor: pointer; transition: all .15s ease; white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    .btn:disabled { opacity: .5; cursor: wait; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border-color: transparent;
+      box-shadow: 0 4px 14px rgba(190, 41, 68, 0.22);
+    }
+    .btn-primary:hover { background: var(--accent-hover); filter: none; }
+    .btn-danger { background: #fdecec; color: #b42318; border-color: #f9c6c6; }
+    html[data-theme="dark"] .btn-danger { background: #441c21; color: #fda29b; border-color: #6b262d; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;
+      transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+      padding: 3px 10px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .badge-ok { background: #e8f7ef; color: #16794c; }
+    .badge-warn { background: #fef4e2; color: #a16207; }
+    .badge-bad { background: #fdecec; color: #b42318; }
+    .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+    html[data-theme="dark"] .badge-ok { background: #143625; color: #6ce9a6; }
+    html[data-theme="dark"] .badge-warn { background: #3b2a10; color: #fec84b; }
+    html[data-theme="dark"] .badge-bad { background: #441c21; color: #fda29b; }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 14px;
+      border-radius: 10px; background: transparent; border: 0; color: var(--sidebar-ink);
+      font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: start; transition: all .15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .nav-btn.active { background: #3b1924; color: #ff9eb0; font-weight: 600; }
+    .money { font-weight: 700; direction: ltr; unicode-bidi: embed; display: inline-block; }
+    .phone { direction: ltr; unicode-bidi: embed; display: inline-block; }
+    dialog {
+      border: 1px solid var(--line); border-radius: 16px; padding: 0;
+      width: min(620px, 94vw); max-height: 90vh; background: var(--surface); color: var(--ink);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.28);
+    }
+    dialog::backdrop { background: rgba(15, 10, 14, 0.6); backdrop-filter: blur(3px); }
+    .avatar {
+      display: inline-grid; place-items: center; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      width: 40px; height: 40px; font-size: 15px; object-fit: cover;
+    }
+    .avatar-lg { width: 76px; height: 76px; font-size: 26px; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      padding: 12px 22px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,0.22); display: flex; align-items: center; gap: 8px;
+      background: #1f161b; color: #fff;
+    }
+    .toast.error { background: #b42318; }
+    .toast.success { background: #16794c; }
+
+    /* Mobile navigation: fixed bottom bar, no desktop mode needed */
+    @media (max-width: 767px) {
+      .app-sidebar { padding: 12px 16px !important; }
+      .app-sidebar .sidebar-brand { margin-bottom: 0 !important; justify-content: flex-start !important; text-align: start !important; }
+      .app-sidebar .sidebar-brand img { width: 44px !important; height: 44px !important; }
+      .app-nav {
+        position: fixed !important;
+        left: 0; right: 0; bottom: 0;
+        z-index: 50;
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 4px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden;
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+        background: var(--sidebar);
+        border-top: 1px solid rgba(255,255,255,.12);
+        box-shadow: 0 -8px 28px rgba(0,0,0,.28);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .app-nav::-webkit-scrollbar { display: none; }
+      .app-nav .nav-btn {
+        width: auto !important;
+        min-width: 74px;
+        flex: 0 0 auto !important;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 8px 6px;
+        font-size: 11px;
+        line-height: 1.15;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .app-nav .nav-btn svg { width: 20px !important; height: 20px !important; }
+      .app-nav .nav-btn span { flex: none !important; }
+      .app-main { padding-bottom: 112px !important; }
+      header select { width: auto !important; max-width: 46vw; }
+    }
+    @media print {
+      .no-print, #app { display: none !important; }
+      dialog { position: static !important; border: 0 !important; box-shadow: none !important; width: 100% !important; max-height: none !important; }
+      dialog::backdrop { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <dialog id="modal"></dialog>
+  <div id="toast" hidden class="toast" role="status"></div>
+
+  <script>
+    'use strict';
+
+    const DEFAULT_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#be2944"/><stop offset="100%" stop-color="#6e1426"/></linearGradient></defs>
+        <rect width="120" height="120" rx="28" fill="url(#g)"/>
+        <path d="M28 60h12M80 60h12M40 44v32M80 44v32M48 36v48M72 36v48M48 60h24" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/>
+      </svg>`
+    );
+
+    const dictionaries = {
+      ar: {
+        appTag: 'نظام احترافي لتسيير الصالات الرياضية',
+        dashboard: 'لوحة القيادة',
+        members: 'المشتركين',
+        payments: 'الأداءات',
+        expenses: 'المصاريف',
+        alerts: 'التنبيهات',
+        employees: 'الموظفين',
+        settings: 'الإعدادات',
+        licenses: 'رخص الصالات (SaaS)',
+        owner: 'صاحب الصالة',
+        vendor: 'مزوّد التطبيق (البيع)',
+        role: 'تبديل الواجهة',
+        demo: 'وضع تجريبي تفاعلي • جميع البيانات تحفظ محلياً في المتصفح • مصمم للبيع والتخصيص لصالونات الرياضة بمراكش',
+        welcome: 'مرحبا بك في لوحة التحكم',
+        overview: 'متابعة دقيقة للمصاريف، المداخيل، واشتراكات الأعضاء.',
+        add: 'مشترك جديد',
+        active: 'نشيط',
+        soon: 'قرب يسالي',
+        expired: 'منتهي',
+        frozen: 'مجمّد',
+        name: 'الاسم الكامل',
+        phone: 'رقم الهاتف',
+        plan: 'نوع الاشتراك',
+        end: 'نهاية الاشتراك',
+        status: 'الحالة',
+        actions: 'العمليات',
+        search: 'ابحث بالاسم أو رقم الهاتف...',
+        all: 'جميع الحالات',
+        profile: 'الملف',
+        save: 'حفظ',
+        cancel: 'إلغاء',
+        close: 'إغلاق',
+        empty: 'لا توجد بيانات مطابقة حالياً.',
+        amount: 'المبلغ',
+        date: 'التاريخ',
+        method: 'طريقة الأداء',
+        cash: 'نقداً',
+        transfer: 'تحويل بنكي',
+        card: 'بطاقة بنكية',
+        note: 'ملاحظة / تفاصيل',
+        monthly: 'شهري',
+        quarter: '3 أشهر',
+        year: 'سنوي',
+        start: 'بداية الفترة',
+        price: 'ثمن الاشتراك',
+        paid: 'المبلغ المؤدى الآن',
+        debt: 'الباقي للدفع',
+        renew: 'تجديد الاشتراك',
+        pay: 'إتمام أداء',
+        whatsapp: 'تذكير واتساب',
+        saved: 'تم الحفظ بنجاح',
+        currency: 'درهم',
+        recent: 'آخر الأداءات',
+        seeall: 'عرض الكل',
+        due: 'اشتراكات تحتاج متابعة',
+        totalactive: 'المشتركين النشيطين',
+        debtstotal: 'مبالغ باقية عند الأعضاء',
+        joined: 'إضافة مشترك جديد',
+        member: 'المشترك',
+        category: 'الفئة',
+        addexpense: 'إضافة مصروف',
+        editexpense: 'تعديل المصروف',
+        rent: 'الكراء',
+        utilities: 'الماء والكهرباء',
+        equipment: 'التجهيزات والصيانة',
+        salaries: 'أجور الموظفين',
+        cleaning: 'النظافة واللوازم',
+        marketing: 'الإشهار والتسويق',
+        other: 'مصاريف أخرى',
+        staffadd: 'إضافة موظف',
+        job: 'المهمة / المنصب',
+        staffnote: 'سجل الموظفين والأجور. يمكنك تحويل أي أجرة إلى مصروف شهري بنقرة واحدة.',
+        recordSalaryExpense: 'تسجيل الأجرة كمصروف',
+        salaryRecorded: 'تم تسجيل الأجرة في المصاريف',
+        settingsnote: 'تعديل معلومات الصالة، الشعار، وتعريفة الاشتراكات.',
+        gym: 'اسم الصالة الرياضية',
+        city: 'المدينة',
+        gymPhone: 'هاتف الصالة',
+        alertdays: 'التنبيه قبل انتهاء الاشتراك بـ (أيام)',
+        monthlyprice: 'ثمن الشهري',
+        quarterprice: 'ثمن 3 أشهر',
+        yearprice: 'ثمن السنوي',
+        reset: 'تصفير البيانات (بدء صالة جديدة)',
+        resetconfirm: 'سيتم مسح جميع المشتركين والأداءات والمصاريف للبدء من الصفر مع الحفاظ على إعدادات الصالة. هل أنت متأكد؟',
+        vendorintro: 'واجهة إدارة المبيعات والرخص الخاصة بك لتسويق التطبيق لصالونات الرياضة بمراكش.',
+        gymcount: 'الصالات المشتركة',
+        valid: 'رخص نشيطة',
+        mrr: 'المدخول الشهري المتوقع',
+        licensePrice: 'سعر الاشتراك الشهري للرخصة',
+        licenseend: 'نهاية الرخصة',
+        edit: 'تعديل',
+        licenseadd: 'إضافة صالة عميل',
+        contact: 'اسم صاحب الصالة',
+        freeze: 'تجميد مؤقت',
+        unfreeze: 'إنهاء التجميد',
+        freezenote: 'التجميد يوقف حالة الاشتراك مؤقتاً مع الحفاظ على تاريخ أول انخراط.',
+        history: 'سجل الأداءات',
+        alertintro: 'الاشتراكات المنتهية أو التي ستنتهي خلال المدة المحددة في الإعدادات.',
+        waintro: 'ستفتح الرسالة جاهزة في واتساب للمراجعة والإرسال.',
+        invalid: 'يرجى التحقق من صحة البيانات المدخلة.',
+        paymentlimit: 'المبلغ لا يمكن أن يتجاوز الباقي للدفع.',
+        monthlabel: 'تحصيل الديون',
+        payintro: 'تتبع دقيق لجميع المداخيل وطرق الأداء.',
+        paidtotal: 'مجموع المداخيل',
+        licensehint: 'إدارة رخص الصالات المتعاقد معها',
+        salary: 'الأجرة الشهرية',
+        editmember: 'تعديل معلومات المشترك',
+        editmembernote: 'تعديل البداية أو الصيغة يعيد حساب نهاية الفترة تلقائياً مع الحفاظ على سجل الأداءات.',
+        invaliddates: 'تاريخ النهاية يجب أن يكون بعد البداية.',
+        financeperiod: 'الفترة المالية',
+        allperiods: 'جميع الفترات',
+        periodincome: 'المداخيل',
+        periodexpenses: 'المصاريف',
+        periodbalance: 'صافي الربح / الرصيد',
+        recentexpenses: 'آخر المصاريف',
+        remove: 'حذف',
+        deletedrecords: 'سلة المحذوفات',
+        restore: 'استرجاع',
+        editpayment: 'تعديل الأداء',
+        confirmremove: 'تأكيد الحذف',
+        removenote: 'سيتم نقل العملية إلى سلة المحذوفات وإزالتها من الحسابات، ويمكنك استرجاعها لاحقاً.',
+        restorenote: 'العمليات المحذوفة مستثناة من المجاميع.',
+        restorelimit: 'لا يمكن استرجاع الأداء لأنه يتجاوز الباقي الحالي.',
+        dateerror: 'التاريخ غير صالح (1900–2100).',
+        memberphoto: 'الصورة الشخصية (اختيارية)',
+        choosephoto: 'اختيار صورة',
+        removephoto: 'حذف الصورة',
+        photohelp: 'JPG أو PNG أو WebP، أقل من 5 MB.',
+        photoerror: 'تعذر قراءة الصورة.',
+        photoloading: 'جاري المعالجة...',
+        photoready: 'الصورة جاهزة.',
+        storageerror: 'مساحة التخزين في المتصفح ممتلئة.',
+        appearance: 'المظهر',
+        lightmode: 'الوضع الفاتح',
+        darkmode: 'الوضع الداكن',
+        prices: 'تعريفة الاشتراكات الافتراضية',
+        backup: 'النسخ الاحتياطي والاسترجاع',
+        downloadbackup: 'تنزيل نسخة (JSON)',
+        restorebackup: 'استرجاع نسخة',
+        backuphelp: 'احفظ نسخة كاملة من بيانات الصالة في ملف خارجي.',
+        restorewarning: 'سيتم تعويض جميع البيانات الحالية بمحتوى النسخة الاحتياطية.',
+        confirmrestore: 'تأكيد الاسترجاع',
+        backupinvalid: 'ملف النسخة غير صالح.',
+        restorecomplete: 'تم استرجاع النسخة بنجاح',
+        backupready: 'تم تنزيل النسخة الاحتياطية',
+        restoredgym: 'النادي',
+        originalstart: 'تاريخ أول انخراط',
+        nextrenewal: 'موعد التجديد المستحق',
+        invalidanchor: 'تاريخ أول انخراط يجب أن يسبق بداية الفترة.',
+        incomeVsExpense: 'تطور المداخيل والمصاريف (آخر 6 أشهر)',
+        expenseBreakdown: 'توزيع المصاريف حسب الفئة',
+        exportCsv: 'تصدير CSV',
+        receipt: 'إيصال الأداء',
+        printReceipt: 'طباعة الإيصال',
+        receiptNo: 'رقم الإيصال',
+        gymLogo: 'شعار الصالة',
+        removeLogo: 'إرجاع الشعار الافتراضي',
+        confirm: 'تأكيد',
+        noPhone: 'هذا المشترك لا يتوفر على رقم هاتف.',
+        allCategories: 'جميع الفئات',
+        expiryAlerts: 'تنبيهات انتهاء الاشتراك',
+        expiryAlertsHint: 'كتتحيد ملي كتجدد الاشتراك للمشترك',
+        debtAlerts: 'تنبيهات الباقي للدفع (الكريدي)',
+        debtAlertsHint: 'كتتحيد ملي كيكمل المشترك الأداء',
+        reception: 'موظف الاستقبال (صلاحيات محدودة)',
+        receptionBanner: 'وضع الاستقبال: يمكنك تسجيل المشتركين والمداخيل والمصاريف وطباعة الإيصالات فقط. المجاميع الإجمالية والحذف والتعديل محمية.',
+        printReport: 'تقرير مالي (PDF)',
+        monthlyReport: 'التقرير المالي الشهري',
+        reportDate: 'تاريخ الإصدار',
+        categoryBreakdown: 'تفاصيل المصاريف حسب الفئة',
+        methodBreakdown: 'تفاصيل المداخيل حسب طريقة الأداء',
+        operationsCount: 'عدد العمليات',
+        sharePercent: 'النسبة',
+        ownerPin: 'رمز الدخول لصاحب الصالة (PIN)',
+        enterPin: 'أدخل رمز صاحب الصالة للانتقال',
+        pinHint: 'أدخل الرمز السري للانتقال إلى وضع صاحب الصالة.',
+        wrongPin: 'رمز الدخول غير صحيح',
+        receptionModeBtn: 'تبديل لوضع الاستقبال',
+        printDownloaded: 'تم تنزيل الملف الجاهز للطباعة (افتحه واضغط Ctrl+P)',
+        enterVendorPin: 'أدخل الرمز السري لمزوّد التطبيق',
+        vendorPinHint: 'هذا القسم خاص بصاحب التطبيق (المطوّر) فقط.',
+        totalExpenses: 'مجموع المصاريف',
+        checkin: 'تسجيل الدخول',
+        cashdesk: 'صندوق اليوم',
+        audit: 'سجل العمليات',
+        accounts: 'حسابات المستخدمين',
+        importMembers: 'استيراد Excel / CSV',
+        memberCode: 'رمز العضو',
+        scanQr: 'مسح QR بالكاميرا',
+        scanQrImage: 'مسح QR من صورة',
+        cameraHttpsRequired: 'الكاميرا المباشرة تحتاج نشر التطبيق على HTTPS. يمكنك الآن مسح QR من صورة بالكاميرا.',
+        cameraPermissionDenied: 'تم رفض إذن الكاميرا. فعّل إذن الكاميرا للمتصفح أو استعمل مسح QR من صورة.',
+        qrNotFoundInImage: 'لم يتم العثور على QR واضح في الصورة. قرّب الكاميرا وحاول مرة أخرى.',
+        stopScan: 'إيقاف الكاميرا',
+        attendanceToday: 'دخول اليوم',
+        alreadyCheckedIn: 'مسجل اليوم',
+        confirmCheckin: 'تأكيد الدخول',
+        checkinDone: 'تم تسجيل الدخول',
+        checkinBlocked: 'هذا الاشتراك منتهي أو مجمد. هل تريد السماح بالدخول استثناءً؟',
+        allowEntry: 'السماح بالدخول',
+        expectedCash: 'النقد المتوقع في الصندوق',
+        countedCash: 'النقد المحسوب فعلياً',
+        cashDifference: 'الفرق',
+        closeCashdesk: 'إغلاق صندوق اليوم',
+        reopenCashdesk: 'إعادة فتح الصندوق',
+        cashClosed: 'تم إغلاق الصندوق',
+        cashAlreadyClosed: 'صندوق هذا اليوم مغلق. صاحب الصالة فقط يمكنه تعديله أو إعادة فتحه.',
+        closingHistory: 'سجل إغلاق الصندوق',
+        auditSearch: 'ابحث في سجل العمليات...',
+        user: 'المستخدم',
+        action: 'العملية',
+        details: 'التفاصيل',
+        addAccount: 'إضافة حساب',
+        accountName: 'اسم المستخدم',
+        accountRole: 'الصلاحية',
+        accountActive: 'مفعّل',
+        accountInactive: 'موقوف',
+        resetPassword: 'تغيير كلمة المرور',
+        localAccountsNote: 'حسابات محلية محمية بكلمة مرور مشفرة داخل هذا الجهاز للتجربة. الحسابات السحابية الآمنة نهائياً تكون عبر Supabase Auth.',
+        createOwnerFirst: 'أنشئ حساب صاحب الصالة أولاً، ثم أضف حساب الاستقبال. احتفظ بكلمة المرور في مكان آمن.',
+        wrongCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+        passwordTooShort: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.',
+        emailAlreadyUsed: 'هذا البريد الإلكتروني مستعمل في حساب آخر.',
+        importHelp: 'استورد ملف Excel أو CSV. الأعمدة المقبولة: name, phone, plan, start, end, price, paid, code. يمكنك أيضاً استعمال أسماء عربية أو فرنسية قريبة.',
+        downloadTemplate: 'تنزيل نموذج الاستيراد',
+        chooseImportFile: 'اختيار ملف Excel / CSV',
+        importPreview: 'معاينة الاستيراد',
+        importConfirm: 'تأكيد الاستيراد',
+        importValid: 'صالحة للاستيراد',
+        importDuplicates: 'مكررة',
+        importInvalid: 'غير صالحة',
+        importDone: 'تم استيراد الأعضاء',
+        installApp: 'تثبيت التطبيق',
+        pwaNote: 'عند نشر هذا المجلد على HTTPS يمكن تثبيت التطبيق على الهاتف والحاسوب والعمل كـ PWA.',
+        cloudTitle: 'الربط السحابي والمصادقة (Supabase Cloud & Auth)',
+        cloudDesc: 'اربط التطبيق بسحابة Supabase لحفظ البيانات ومزامنتها بين الحاسوب والهاتف مع تسجيل الدخول.',
+        cloudUrl: 'رابط المشروع (Project URL)',
+        cloudAnonKey: 'المفتاح العام (Anon Key)',
+        cloudSave: 'حفظ وربط السحابة',
+        cloudDisconnect: 'فصل السحابة',
+        cloudConnected: 'متصل بالسحابة',
+        cloudLocal: 'وضع محلي',
+        cloudSyncNow: 'مزامنة الآن',
+        cloudSynced: 'تمت المزامنة مع السحابة',
+        cloudError: 'تعذر الاتصال بالسحابة: ',
+        loginTitle: 'تسجيل الدخول للنظام',
+        loginSubtitle: 'أدخل بريدك الإلكتروني وكلمة المرور للوصول إلى بيانات الصالة.',
+        email: 'البريد الإلكتروني',
+        password: 'كلمة المرور',
+        signIn: 'تسجيل الدخول',
+        signOut: 'تسجيل الخروج',
+        useLocalMode: 'تجربة بدون سحابة (الوضع المحلي)',
+        cloudNeedConfig: 'أدخل رابط Supabase والمفتاح العام أولاً.',
+        cloudProfileMissing: 'تم الدخول لكن لم يتم ربط هذا الحساب بصالة في جدول profiles.',
+        signingIn: 'جاري تسجيل الدخول...'
+      },
+      fr: {
+        appTag: 'Gestion Pro pour Salles de Sport',
+        dashboard: 'Tableau de bord',
+        members: 'Adhérents',
+        payments: 'Paiements',
+        expenses: 'Dépenses',
+        alerts: 'Rappels',
+        employees: 'Employés',
+        settings: 'Paramètres',
+        licenses: 'Licences SaaS',
+        owner: 'Propriétaire de salle',
+        vendor: 'Éditeur / Vendeur',
+        role: 'Changer de vue',
+        demo: 'Mode démo interactif • Stockage local navigateur • Conçu pour être vendu aux salles de sport à Marrakech',
+        welcome: 'Bienvenue sur votre tableau de bord',
+        overview: 'Suivi précis des dépenses, recettes et abonnements.',
+        add: 'Nouvel adhérent',
+        active: 'Actif',
+        soon: 'Expire bientôt',
+        expired: 'Expiré',
+        frozen: 'Suspendu',
+        name: 'Nom complet',
+        phone: 'Téléphone',
+        plan: 'Formule',
+        end: 'Fin d’abonnement',
+        status: 'Statut',
+        actions: 'Actions',
+        search: 'Rechercher nom ou téléphone...',
+        all: 'Tous les statuts',
+        profile: 'Fiche',
+        save: 'Enregistrer',
+        cancel: 'Annuler',
+        close: 'Fermer',
+        empty: 'Aucune donnée correspondante.',
+        amount: 'Montant',
+        date: 'Date',
+        method: 'Mode',
+        cash: 'Espèces',
+        transfer: 'Virement',
+        card: 'Carte',
+        note: 'Note / Détails',
+        monthly: 'Mensuel',
+        quarter: '3 mois',
+        year: 'Annuel',
+        start: 'Début',
+        price: 'Prix',
+        paid: 'Reçu maintenant',
+        debt: 'Reste à payer',
+        renew: 'Renouveler',
+        pay: 'Compléter un paiement',
+        whatsapp: 'Rappel WhatsApp',
+        saved: 'Enregistré avec succès',
+        currency: 'MAD',
+        recent: 'Derniers paiements',
+        seeall: 'Voir tout',
+        due: 'Abonnements à suivre',
+        totalactive: 'Adhérents actifs',
+        debtstotal: 'Reste à encaisser',
+        joined: 'Nouvel adhérent',
+        member: 'Adhérent',
+        category: 'Catégorie',
+        addexpense: 'Ajouter dépense',
+        editexpense: 'Modifier dépense',
+        rent: 'Loyer',
+        utilities: 'Eau & Électricité',
+        equipment: 'Équipement & Maintenance',
+        salaries: 'Salaires',
+        cleaning: 'Nettoyage & Hygiène',
+        marketing: 'Marketing & Pub',
+        other: 'Autre',
+        staffadd: 'Ajouter employé',
+        job: 'Poste',
+        staffnote: 'Répertoire du personnel. Convertissez un salaire en dépense en un clic.',
+        recordSalaryExpense: 'Passer en dépense',
+        salaryRecorded: 'Salaire ajouté aux dépenses',
+        settingsnote: 'Modifiez les informations, le logo et les tarifs de la salle.',
+        gym: 'Nom de la salle',
+        city: 'Ville',
+        gymPhone: 'Téléphone de la salle',
+        alertdays: 'Rappel avant expiration (jours)',
+        monthlyprice: 'Tarif mensuel',
+        quarterprice: 'Tarif 3 mois',
+        yearprice: 'Tarif annuel',
+        reset: 'Réinitialiser les données (nouvelle salle)',
+        resetconfirm: 'Toutes les données (adhérents, paiements, dépenses) seront effacées pour démarrer à zéro tout en gardant vos paramètres. Continuer ?',
+        vendorintro: 'Espace commercial pour gérer vos licences vendues aux salles de Marrakech.',
+        gymcount: 'Salles clientes',
+        valid: 'Licences actives',
+        mrr: 'Revenu mensuel (MRR)',
+        licensePrice: 'Tarif mensuel licence',
+        licenseend: 'Fin de licence',
+        edit: 'Modifier',
+        licenseadd: 'Ajouter une salle',
+        contact: 'Propriétaire',
+        freeze: 'Suspendre',
+        unfreeze: 'Réactiver',
+        freezenote: 'La suspension met en pause le statut sans perdre la date d’inscription.',
+        history: 'Historique des paiements',
+        alertintro: 'Abonnements expirés ou proches de l’échéance.',
+        waintro: 'Le message s’ouvrira dans WhatsApp pour vérification.',
+        invalid: 'Veuillez vérifier les informations saisies.',
+        paymentlimit: 'Le montant dépasse le solde dû.',
+        monthlabel: 'Recouvrement',
+        payintro: 'Suivi détaillé des encaissements.',
+        paidtotal: 'Total encaissé',
+        licensehint: 'Gestion des licences actives',
+        salary: 'Salaire mensuel',
+        editmember: 'Modifier adhérent',
+        editmembernote: 'Le changement de formule recalcule la fin tout en gardant les paiements.',
+        invaliddates: 'La fin doit être postérieure au début.',
+        financeperiod: 'Période',
+        allperiods: 'Toutes les périodes',
+        periodincome: 'Encaissements',
+        periodexpenses: 'Dépenses',
+        periodbalance: 'Bénéfice net / Solde',
+        recentexpenses: 'Dernières dépenses',
+        remove: 'Supprimer',
+        deletedrecords: 'Corbeille',
+        restore: 'Restaurer',
+        editpayment: 'Modifier paiement',
+        confirmremove: 'Confirmer la suppression',
+        removenote: 'L’opération sera déplacée vers la corbeille et retirée des totaux.',
+        restorenote: 'Les opérations supprimées sont exclues des totaux.',
+        restorelimit: 'Impossible de restaurer : dépasse le solde dû.',
+        dateerror: 'Date invalide (1900–2100).',
+        memberphoto: 'Photo (facultative)',
+        choosephoto: 'Choisir photo',
+        removephoto: 'Retirer photo',
+        photohelp: 'JPG, PNG ou WebP, max 5 Mo.',
+        photoerror: 'Image invalide.',
+        photoloading: 'Traitement...',
+        photoready: 'Photo prête.',
+        storageerror: 'Espace de stockage navigateur plein.',
+        appearance: 'Thème',
+        lightmode: 'Mode clair',
+        darkmode: 'Mode sombre',
+        prices: 'Tarifs par défaut',
+        backup: 'Sauvegarde & Restauration',
+        downloadbackup: 'Télécharger JSON',
+        restorebackup: 'Restaurer JSON',
+        backuphelp: 'Exportez toutes les données de la salle en sécurité.',
+        restorewarning: 'La restauration remplacera toutes les données actuelles.',
+        confirmrestore: 'Confirmer restauration',
+        backupinvalid: 'Fichier de sauvegarde invalide.',
+        restorecomplete: 'Sauvegarde restaurée',
+        backupready: 'Sauvegarde téléchargée',
+        restoredgym: 'Salle',
+        originalstart: 'Première inscription',
+        nextrenewal: 'Prochaine échéance',
+        invalidanchor: 'La première inscription doit précéder le début.',
+        incomeVsExpense: 'Recettes vs Dépenses (6 derniers mois)',
+        expenseBreakdown: 'Répartition des dépenses',
+        exportCsv: 'Exporter CSV',
+        receipt: 'Reçu de paiement',
+        printReceipt: 'Imprimer reçu',
+        receiptNo: 'Reçu N°',
+        gymLogo: 'Logo de la salle',
+        removeLogo: 'Logo par défaut',
+        confirm: 'Confirmer',
+        noPhone: 'Aucun numéro de téléphone enregistré.',
+        allCategories: 'Toutes catégories',
+        expiryAlerts: 'Abonnements expirés / proches',
+        expiryAlertsHint: 'Disparaît après le renouvellement',
+        debtAlerts: 'Reste à payer / Crédits',
+        debtAlertsHint: 'Disparaît une fois le solde réglé',
+        reception: 'Réception (accès limité)',
+        receptionBanner: 'Mode Réception : vous pouvez saisir les adhérents, paiements, dépenses et imprimer les reçus. Totaux, suppressions et modifications masqués.',
+        printReport: 'Rapport financier (PDF)',
+        monthlyReport: 'Rapport financier mensuel',
+        reportDate: 'Date d’édition',
+        categoryBreakdown: 'Détail des dépenses par catégorie',
+        methodBreakdown: 'Détail des encaissements par mode',
+        operationsCount: 'Opérations',
+        sharePercent: 'Part',
+        ownerPin: 'Code PIN Propriétaire',
+        enterPin: 'Entrez le code PIN Propriétaire',
+        pinHint: 'Saisissez le code PIN du propriétaire.',
+        wrongPin: 'Code PIN incorrect',
+        receptionModeBtn: 'Passer en mode Réception',
+        printDownloaded: 'Fichier prêt à imprimer téléchargé (ouvrez-le pour imprimer)',
+        enterVendorPin: 'Code secret Éditeur SaaS',
+        vendorPinHint: 'Espace réservé uniquement au fournisseur du logiciel.',
+        totalExpenses: 'Total des dépenses',
+        checkin: 'Check-in',
+        cashdesk: 'Caisse du jour',
+        audit: 'Journal d’activité',
+        accounts: 'Comptes utilisateurs',
+        importMembers: 'Importer Excel / CSV',
+        memberCode: 'Code membre',
+        scanQr: 'Scanner QR',
+        scanQrImage: 'Scanner QR depuis une photo',
+        cameraHttpsRequired: 'La caméra en direct exige une publication HTTPS. Vous pouvez scanner le QR depuis une photo.',
+        cameraPermissionDenied: 'Autorisation caméra refusée. Activez-la dans le navigateur ou scannez depuis une photo.',
+        qrNotFoundInImage: 'Aucun QR lisible dans la photo. Rapprochez la caméra et réessayez.',
+        stopScan: 'Arrêter la caméra',
+        attendanceToday: 'Entrées du jour',
+        alreadyCheckedIn: 'Déjà enregistré',
+        confirmCheckin: 'Confirmer l’entrée',
+        checkinDone: 'Entrée enregistrée',
+        checkinBlocked: 'Abonnement expiré ou suspendu. Autoriser exceptionnellement ?',
+        allowEntry: 'Autoriser l’entrée',
+        expectedCash: 'Espèces attendues en caisse',
+        countedCash: 'Espèces comptées',
+        cashDifference: 'Écart',
+        closeCashdesk: 'Clôturer la caisse',
+        reopenCashdesk: 'Rouvrir la caisse',
+        cashClosed: 'Caisse clôturée',
+        cashAlreadyClosed: 'La caisse de ce jour est clôturée. Seul le propriétaire peut la modifier ou la rouvrir.',
+        closingHistory: 'Historique des clôtures',
+        auditSearch: 'Rechercher dans le journal...',
+        user: 'Utilisateur',
+        action: 'Action',
+        details: 'Détails',
+        addAccount: 'Ajouter un compte',
+        accountName: 'Nom de l’utilisateur',
+        accountRole: 'Rôle',
+        accountActive: 'Actif',
+        accountInactive: 'Désactivé',
+        resetPassword: 'Changer le mot de passe',
+        localAccountsNote: 'Comptes locaux protégés par mot de passe haché sur cet appareil pour le pilote. Les comptes cloud définitifs passent par Supabase Auth.',
+        createOwnerFirst: 'Créez d’abord le compte propriétaire, puis le compte réception. Conservez le mot de passe en lieu sûr.',
+        wrongCredentials: 'Email ou mot de passe incorrect.',
+        passwordTooShort: 'Le mot de passe doit contenir au moins 6 caractères.',
+        emailAlreadyUsed: 'Cet email est déjà utilisé.',
+        importHelp: 'Importez un fichier Excel ou CSV. Colonnes acceptées : name, phone, plan, start, end, price, paid, code. Les en-têtes arabes ou français proches sont aussi acceptés.',
+        downloadTemplate: 'Télécharger le modèle',
+        chooseImportFile: 'Choisir Excel / CSV',
+        importPreview: 'Aperçu de l’import',
+        importConfirm: 'Confirmer l’import',
+        importValid: 'Prêts à importer',
+        importDuplicates: 'Doublons',
+        importInvalid: 'Invalides',
+        importDone: 'Membres importés',
+        installApp: 'Installer l’application',
+        pwaNote: 'Une fois ce dossier publié en HTTPS, l’application peut être installée sur téléphone et PC comme PWA.',
+        cloudTitle: 'Cloud & Authentification (Supabase)',
+        cloudDesc: 'Connectez votre base Supabase pour synchroniser les données entre PC et mobile avec connexion sécurisée.',
+        cloudUrl: 'URL du projet (Project URL)',
+        cloudAnonKey: 'Clé publique (Anon Key)',
+        cloudSave: 'Enregistrer & Connecter',
+        cloudDisconnect: 'Déconnecter le Cloud',
+        cloudConnected: 'Connecté au Cloud',
+        cloudLocal: 'Mode local',
+        cloudSyncNow: 'Synchroniser',
+        cloudSynced: 'Synchronisé avec le Cloud',
+        cloudError: 'Erreur Cloud : ',
+        loginTitle: 'Connexion à votre espace',
+        loginSubtitle: 'Entrez votre email et mot de passe pour accéder à votre salle.',
+        email: 'Email',
+        password: 'Mot de passe',
+        signIn: 'Se connecter',
+        signOut: 'Déconnexion',
+        useLocalMode: 'Continuer en mode local',
+        cloudNeedConfig: 'Veuillez saisir l’URL et la clé Anon Supabase.',
+        cloudProfileMissing: 'Compte connecté mais aucun profil gym associé dans la table profiles.',
+        signingIn: 'Connexion en cours...'
+      }
+    };
+
+    let lang = 'ar';
+    try { lang = localStorage.getItem('atlas-lang') || 'ar'; } catch {}
+    let role = 'owner', page = 'dashboard', query = '', filter = 'all', expFilter = 'all', expQuery = '', checkinQuery = '', cashDate = '', auditQuery = '', importPreview = null, qrScanner = null, currentAccount = null, deferredInstallPrompt = null;
+    const t = k => (dictionaries[lang] && dictionaries[lang][k]) || k;
+
+    const isoDate = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    const today = () => isoDate(new Date());
+    const datePlus = (date, n) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDate(d); };
+    const monthOffset = (ym, delta) => {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    };
+
+    function seed() {
+      const day = today();
+      const curM = day.slice(0, 7);
+      const prev1 = monthOffset(curM, -1) + '-15';
+      const prev2 = monthOffset(curM, -2) + '-15';
+      return {
+        settings: {
+          gym: 'نادي شباب الكتبية',
+          city: 'مراكش · Marrakech',
+          phone: '+212 661-000000',
+          logo: '',
+          brandIdentity: 'chabab-koutoubia-v2',
+          alertdays: 7,
+          monthlyprice: 200,
+          quarterprice: 550,
+          yearprice: 2000,
+          theme: 'light',
+          ownerPin: '0000',
+          vendorPin: '9999',
+          lockedRole: 'owner'
+        },
+        members: [
+          { id: 'm1', name: 'Youssef Amrani', phone: '+212661234567', plan: 'monthly', originalStart: datePlus(day, -26), start: datePlus(day, -26), end: datePlus(day, 4), price: 200, frozen: false },
+          { id: 'm2', name: 'Sara El Idrissi', phone: '+212662345678', plan: 'quarter', originalStart: datePlus(day, -10), start: datePlus(day, -10), end: datePlus(day, 80), price: 550, frozen: false },
+          { id: 'm3', name: 'Amine Bennani', phone: '+212663456789', plan: 'monthly', originalStart: datePlus(day, -34), start: datePlus(day, -34), end: datePlus(day, -4), price: 200, frozen: false },
+          { id: 'm4', name: 'Salma Alaoui', phone: '+212664567890', plan: 'monthly', originalStart: datePlus(day, -5), start: datePlus(day, -5), end: datePlus(day, 25), price: 200, frozen: false },
+          { id: 'm5', name: 'Omar Naciri', phone: '+212665678901', plan: 'monthly', originalStart: datePlus(day, -28), start: datePlus(day, -28), end: datePlus(day, 2), price: 200, frozen: false }
+        ],
+        payments: [
+          { id: 'p1', member: 'm1', amount: 150, date: day, method: 'cash' },
+          { id: 'p2', member: 'm2', amount: 550, date: day, method: 'transfer' },
+          { id: 'p3', member: 'm3', amount: 200, date: prev1, method: 'cash' },
+          { id: 'p4', member: 'm4', amount: 200, date: day, method: 'card' },
+          { id: 'p5', member: 'm5', amount: 100, date: prev2, method: 'cash' }
+        ],
+        expenses: [
+          { id: 'e1', category: 'rent', amount: 4500, date: day, note: 'كراء القاعة - مراكش' },
+          { id: 'e2', category: 'utilities', amount: 680, date: day, note: 'فاتورة الماء والكهرباء' },
+          { id: 'e3', category: 'equipment', amount: 1200, date: prev1, note: 'صيانة أجهزة الجري' },
+          { id: 'e4', category: 'cleaning', amount: 350, date: prev2, note: 'مواد التنظيف والتعقيم' }
+        ],
+        staff: [
+          { id: 's1', name: 'Karim Mansouri', job: 'Coach Musculation', phone: '+212666112233', salary: 3500 },
+          { id: 's2', name: 'Nadia Chraibi', job: 'Accueil & Réception', phone: '+212667445566', salary: 2800 }
+        ],
+        licenses: [
+          { id: 'l1', gym: 'نادي شباب الكتبية - جليز', contact: 'Mohamed', price: 300, end: datePlus(day, 300) },
+          { id: 'l2', gym: 'Énergie Club - Gueliz', contact: 'Hassan', price: 350, end: datePlus(day, 12) },
+          { id: 'l3', gym: 'Atlas Iron Gym - Massira', contact: 'Yassine', price: 300, end: datePlus(day, 180) }
+        ],
+        deletedFinancial: [],
+        financialAudit: [],
+        attendance: [],
+        cashClosings: [],
+        auditLog: [],
+        accounts: []
+      };
+    }
+
+    let db;
+    try { db = JSON.parse(localStorage.getItem('atlas-demo-v2')) || seed(); } catch { db = seed(); }
+
+    function persist() {
+      try { localStorage.setItem('atlas-demo-v2', JSON.stringify(db)); return true; }
+      catch { showToast(t('storageerror'), 'error'); return false; }
+    }
+
+    // =========================================================================
+    // Supabase Cloud + Auth Integration (Optional: works offline if empty)
+    // To pre-configure before selling to a client, paste their url & anonKey:
+    // =========================================================================
+    const DEFAULT_CLOUD_CONFIG = { url: '', anonKey: '' };
+    let cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
+    try {
+      const savedCloud = JSON.parse(localStorage.getItem('atlas-cloud-config') || 'null');
+      if (savedCloud && savedCloud.url && savedCloud.anonKey) cloudConfig = savedCloud;
+    } catch {}
+
+    let sbClient = null;
+    let cloudSession = null;
+    let cloudProfile = null; // { id, gym_id, role, full_name }
+    let forceLocalMode = false;
+    let cloudLoading = false;
+
+    const isCloudConfigured = () => Boolean(cloudConfig.url && cloudConfig.anonKey && window.supabase && typeof window.supabase.createClient === 'function');
+    const isCloudActive = () => Boolean(isCloudConfigured() && !forceLocalMode && cloudSession && cloudProfile);
+
+    function initSupabaseClient() {
+      if (!isCloudConfigured()) { sbClient = null; return null; }
+      try {
+        sbClient = window.supabase.createClient(cloudConfig.url.trim(), cloudConfig.anonKey.trim());
+        return sbClient;
+      } catch {
+        sbClient = null;
+        return null;
+      }
+    }
+
+    async function loadCloudData(silent = false) {
+      if (!sbClient || !cloudSession) return false;
+      cloudLoading = true;
+      try {
+        const { data: prof, error: pErr } = await sbClient
+          .from('profiles')
+          .select('id, gym_id, role, full_name')
+          .eq('id', cloudSession.user.id)
+          .single();
+        if (pErr || !prof) {
+          showToast(t('cloudProfileMissing'), 'error');
+          cloudProfile = null;
+          cloudLoading = false;
+          render();
+          return false;
+        }
+        cloudProfile = prof;
+        role = prof.role || 'owner';
+
+        if (role === 'vendor') {
+          const { data: gymsList, error: gErr } = await sbClient.from('gyms').select('*').order('created_at', { ascending: false });
+          if (gErr) throw gErr;
+          db.licenses = (gymsList || []).map(g => ({
+            id: g.id,
+            gym: g.name,
+            contact: g.contact || '',
+            price: Number(g.license_price) || 300,
+            end: g.license_end || today()
+          }));
+          page = 'licenses';
+        } else {
+          const gymId = prof.gym_id;
+          const [gymRes, memRes, payRes, expRes, staffRes] = await Promise.all([
+            sbClient.from('gyms').select('*').eq('id', gymId).single(),
+            sbClient.from('members').select('*').eq('gym_id', gymId).order('created_at', { ascending: true }),
+            sbClient.from('payments').select('*').eq('gym_id', gymId).order('date', { ascending: true }),
+            sbClient.from('expenses').select('*').eq('gym_id', gymId).order('date', { ascending: true }),
+            role === 'owner'
+              ? sbClient.from('staff').select('*').eq('gym_id', gymId).order('created_at', { ascending: true })
+              : Promise.resolve({ data: [], error: null })
+          ]);
+          if (gymRes.error) throw gymRes.error;
+          const g = gymRes.data;
+          db.settings = normalizeSettings({
+            ...db.settings,
+            gym: g.name || db.settings.gym,
+            city: g.city || '',
+            phone: g.phone || '',
+            logo: g.logo || '',
+            alertdays: Number(g.alertdays) || 7,
+            monthlyprice: Number(g.monthlyprice) || 200,
+            quarterprice: Number(g.quarterprice) || 550,
+            yearprice: Number(g.yearprice) || 2000
+          });
+          db.members = (memRes.data || []).map(m => ({
+            id: m.id,
+            name: m.name,
+            phone: m.phone || '',
+            plan: m.plan,
+            originalStart: m.original_start,
+            start: m.start_date,
+            end: m.end_date,
+            price: Number(m.price) || 0,
+            frozen: Boolean(m.frozen),
+            photo: m.photo || ''
+          }));
+          const allPay = payRes.data || [];
+          db.payments = allPay.filter(p => !p.deleted_at).map(p => ({
+            id: p.id, member: p.member_id, amount: Number(p.amount), date: p.date, method: p.method
+          }));
+          const allExp = expRes.data || [];
+          db.expenses = allExp.filter(x => !x.deleted_at).map(x => ({
+            id: x.id, category: x.category, amount: Number(x.amount), date: x.date, note: x.note || ''
+          }));
+          db.deletedFinancial = [
+            ...allPay.filter(p => p.deleted_at).map((p, idx) => ({
+              trashId: p.id, kind: 'payments', index: idx, deletedAt: p.deleted_at,
+              record: { id: p.id, member: p.member_id, amount: Number(p.amount), date: p.date, method: p.method }
+            })),
+            ...allExp.filter(x => x.deleted_at).map((x, idx) => ({
+              trashId: x.id, kind: 'expenses', index: idx, deletedAt: x.deleted_at,
+              record: { id: x.id, category: x.category, amount: Number(x.amount), date: x.date, note: x.note || '' }
+            }))
+          ];
+          db.staff = (staffRes.data || []).map(s => ({
+            id: s.id, name: s.name, job: s.job, phone: s.phone || '', salary: Number(s.salary) || 0
+          }));
+          if (role === 'reception' && ['employees', 'settings', 'licenses'].includes(page)) page = 'dashboard';
+          if (role === 'owner' && page === 'licenses') page = 'dashboard';
+        }
+        persist();
+        if (!silent) showToast(t('cloudSynced'));
+        return true;
+      } catch (err) {
+        showToast(t('cloudError') + (err?.message || ''), 'error');
+        return false;
+      } finally {
+        cloudLoading = false;
+        render();
+      }
+    }
+
+    async function cloudExec(fn) {
+      if (!isCloudActive()) return;
+      try {
+        const res = await fn(sbClient, cloudProfile.gym_id);
+        if (res && res.error) throw res.error;
+      } catch (err) {
+        showToast(t('cloudError') + (err?.message || ''), 'error');
+      }
+    }
+
+    async function cloudLogin(e) {
+      e.preventDefault();
+      if (!sbClient) initSupabaseClient();
+      if (!sbClient) { showToast(t('cloudNeedConfig'), 'error'); return; }
+      const v = values(e);
+      const btnEl = e.target.querySelector('button[type="submit"]');
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = t('signingIn'); }
+      try {
+        const { data, error } = await sbClient.auth.signInWithPassword({
+          email: (v.email || '').trim(),
+          password: v.password || ''
+        });
+        if (error) throw error;
+        cloudSession = data.session;
+        forceLocalMode = false;
+        await loadCloudData(true);
+      } catch (err) {
+        showToast(t('cloudError') + (err?.message || ''), 'error');
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = t('signIn'); }
+      }
+    }
+
+    async function cloudLogout() {
+      if (sbClient) { try { await sbClient.auth.signOut(); } catch {} }
+      cloudSession = null;
+      cloudProfile = null;
+      forceLocalMode = false;
+      render();
+    }
+
+    function saveCloudConfigForm(e) {
+      const v = values(e);
+      const url = (v.cloudUrl || '').trim();
+      const anonKey = (v.cloudAnonKey || '').trim();
+      if (!url || !anonKey) { showToast(t('cloudNeedConfig'), 'error'); return; }
+      cloudConfig = { url, anonKey };
+      try { localStorage.setItem('atlas-cloud-config', JSON.stringify(cloudConfig)); } catch {}
+      forceLocalMode = false;
+      cloudSession = null;
+      cloudProfile = null;
+      initSupabaseClient();
+      showToast(t('saved'));
+      render();
+    }
+
+    function disconnectCloudConfig() {
+      cloudConfig = { url: '', anonKey: '' };
+      try { localStorage.removeItem('atlas-cloud-config'); } catch {}
+      sbClient = null;
+      cloudSession = null;
+      cloudProfile = null;
+      forceLocalMode = false;
+      showToast(t('saved'));
+      render();
+    }
+
+    async function bootCloud() {
+      if (!isCloudConfigured()) return;
+      initSupabaseClient();
+      if (!sbClient) return;
+      try {
+        const { data } = await sbClient.auth.getSession();
+        if (data && data.session) {
+          cloudSession = data.session;
+          await loadCloudData(true);
+        } else {
+          render();
+        }
+      } catch {
+        render();
+      }
+    }
+
+    function normalizeSettings(s) {
+      return {
+        ...s,
+        city: s.city || 'مراكش · Marrakech',
+        phone: s.phone || '',
+        logo: s.logo || '',
+        quarterprice: Number.isFinite(s.quarterprice) ? s.quarterprice : 550,
+        yearprice: Number.isFinite(s.yearprice) ? s.yearprice : 2000,
+        theme: s.theme === 'dark' ? 'dark' : 'light',
+        ownerPin: (typeof s.ownerPin === 'string' && s.ownerPin.trim()) ? s.ownerPin.trim() : '0000',
+        vendorPin: (typeof s.vendorPin === 'string' && s.vendorPin.trim()) ? s.vendorPin.trim() : '9999',
+        lockedRole: s.lockedRole === 'reception' ? 'reception' : 'owner'
+      };
+    }
+    db.settings = normalizeSettings(db.settings);
+
+    const originalDate = m => m.originalStart || m.start;
+    function anchoredMonth(anchor, monthIndex) {
+      const [year, month, day] = anchor.split('-').map(Number);
+      const target = year * 12 + month - 1 + monthIndex;
+      const targetYear = Math.floor(target / 12), targetMonth = target % 12;
+      const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+      return `${String(targetYear).padStart(4,'0')}-${String(targetMonth+1).padStart(2,'0')}-${String(Math.min(day, lastDay)).padStart(2,'0')}`;
+    }
+    function scheduledRenewal(anchor, start, plan) {
+      const [ay, am] = anchor.split('-').map(Number), [sy, sm] = start.split('-').map(Number);
+      const offset = (sy - ay) * 12 + sm - am;
+      return anchoredMonth(anchor, offset + { monthly: 1, quarter: 3, year: 12 }[plan]);
+    }
+    const nextRenewal = m => scheduledRenewal(originalDate(m), m.start, m.plan);
+    function ensureAnchors(data) {
+      for (const m of data.members) {
+        if (!m.originalStart) {
+          m.originalStart = originalDate(m);
+          if (!m.frozen) m.end = datePlus(nextRenewal(m), -1);
+        }
+      }
+      return data;
+    }
+    ensureAnchors(db);
+    role = db.settings.lockedRole || 'owner';
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const money = n => new Intl.NumberFormat(lang === 'ar' ? 'ar-MA' : 'fr-MA', { maximumFractionDigits: 2 }).format(Number(n) || 0) + ' ' + t('currency');
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    const paid = id => db.payments.filter(x => x.member === id).reduce((s, x) => s + Number(x.amount), 0);
+    const debt = m => Math.max(0, Number(m.price) - paid(m.id));
+    const days = m => Math.round((new Date(m.end + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000);
+    const status = m => m.frozen ? 'frozen' : days(m) < 0 ? 'expired' : days(m) <= db.settings.alertdays ? 'soon' : 'active';
+    const badge = m => {
+      const st = status(m);
+      const cls = st === 'expired' ? 'badge-bad' : st === 'soon' ? 'badge-warn' : st === 'frozen' ? 'badge-muted' : 'badge-ok';
+      return `<span class="badge ${cls}">${t(st)}</span>`;
+    };
+    const btn = (text, action, cls = '') => `<button type="button" class="btn ${cls}" onclick="${action}">${text}</button>`;
+
+    let toastTimer;
+    function showToast(msg = t('saved'), type = 'success') {
+      const el = document.getElementById('toast');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+    }
+
+    function applyTheme() {
+      document.documentElement.dataset.theme = db.settings.theme;
+      document.documentElement.style.colorScheme = db.settings.theme === 'dark' ? 'dark' : 'light';
+    }
+    function toggleTheme() {
+      db.settings.theme = db.settings.theme === 'dark' ? 'light' : 'dark';
+      persist();
+      render();
+    }
+    function go(p) { page = p; query = ''; filter = 'all'; expFilter = 'all'; expQuery = ''; render(); }
+    function changeRole(value) {
+      if (currentAccount && value !== role) { showToast(t('accounts'), 'error'); render(); return; }
+      if (value === 'vendor' && role !== 'vendor') {
+        show(t('enterVendorPin'), `
+          <form onsubmit="verifyRolePin(event,'vendor')" class="p-6">
+            <div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('vendorPinHint')}</div>
+            ${field('pin', t('enterVendorPin'), 'password', '', 'inputmode="numeric" autofocus')}
+            <div class="flex justify-end gap-2 mt-5">
+              ${btn(t('cancel'), "document.getElementById('modal').close();render()")}
+              <button class="btn btn-primary">${t('confirm')}</button>
+            </div>
+          </form>
+        `);
+        return;
+      }
+      if (role === 'reception' && value === 'owner') {
+        show(t('enterPin'), `
+          <form onsubmit="verifyRolePin(event,'owner')" class="p-6">
+            <div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('pinHint')}</div>
+            ${field('pin', t('ownerPin'), 'password', '', 'inputmode="numeric" autofocus')}
+            <div class="flex justify-end gap-2 mt-5">
+              ${btn(t('cancel'), "document.getElementById('modal').close();render()")}
+              <button class="btn btn-primary">${t('confirm')}</button>
+            </div>
+          </form>
+        `);
+        return;
+      }
+      role = value;
+      if (value === 'owner' || value === 'reception') {
+        db.settings.lockedRole = value;
+        persist();
+      }
+      page = role === 'vendor' ? 'licenses' : 'dashboard';
+      render();
+    }
+    function verifyRolePin(e, targetRole) {
+      const v = values(e);
+      const expected = targetRole === 'vendor' ? (db.settings.vendorPin || '9999') : (db.settings.ownerPin || '0000');
+      if ((v.pin || '').trim() !== expected) {
+        showToast(t('wrongPin'), 'error');
+        return;
+      }
+      role = targetRole;
+      if (targetRole === 'owner') {
+        db.settings.lockedRole = 'owner';
+        persist();
+      }
+      page = role === 'vendor' ? 'licenses' : 'dashboard';
+      document.getElementById('modal').close();
+      render();
+    }
+    function changeLang() {
+      lang = lang === 'ar' ? 'fr' : 'ar';
+      try { localStorage.setItem('atlas-lang', lang); } catch {}
+      document.getElementById('modal').close();
+      render();
+    }
+
+    const navIcons = {
+      dashboard: 'layout-dashboard', members: 'users', payments: 'arrow-down-left',
+      expenses: 'receipt', alerts: 'bell-ring', employees: 'briefcase',
+      settings: 'settings', licenses: 'building-2', checkin: 'scan-line', cashdesk: 'banknote', audit: 'history'
+    };
+
+    let dashboardPeriod = today().slice(0, 7);
+    let chartInstances = [];
+    function destroyCharts() {
+      chartInstances.forEach(c => { try { c.destroy(); } catch {} });
+      chartInstances = [];
+    }
+
+    function render() {
+      applyTheme();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.body.dir = document.documentElement.dir;
+
+      if (isCloudConfigured() && !forceLocalMode && (!cloudSession || !cloudProfile)) {
+        document.getElementById('app').innerHTML = `
+          <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="surface rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-xl">
+              <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                  <img src="${esc(db.settings.logo || DEFAULT_LOGO)}" alt="Logo" class="w-11 h-11 rounded-xl object-cover">
+                  <div>
+                    <div class="font-extrabold text-base">GYMFLOW PRO</div>
+                    <div class="text-xs muted">${t('cloudConnected')}</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm" onclick="changeLang()">${lang === 'ar' ? 'FR' : 'عربي'}</button>
+              </div>
+              <h1 class="text-xl font-extrabold m-0 mb-1">${t('loginTitle')}</h1>
+              <p class="text-xs muted mb-5">${t('loginSubtitle')}</p>
+              <form onsubmit="cloudLogin(event)" class="grid gap-4">
+                ${field('email', t('email'), 'email', '', 'autocomplete="email"')}
+                ${field('password', t('password'), 'password', '', 'autocomplete="current-password"')}
+                <button type="submit" class="btn btn-primary w-full py-2.5">${t('signIn')}</button>
+              </form>
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-5 pt-4 border-t text-xs" style="border-color:var(--line)">
+                <button type="button" class="muted underline cursor-pointer bg-transparent border-0" onclick="forceLocalMode=true;render()">${t('useLocalMode')}</button>
+                <button type="button" class="text-rose-600 underline cursor-pointer bg-transparent border-0" onclick="disconnectCloudConfig()">${t('cloudDisconnect')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (!isCloudActive() && (db.accounts || []).some(a => a.active !== false) && !currentAccount) {
+        renderLocalLogin();
+        return;
+      }
+
+      const nav = role === 'owner'
+        ? ['dashboard', 'checkin', 'members', 'payments', 'cashdesk', 'expenses', 'alerts', 'employees', 'audit', 'settings']
+        : role === 'reception'
+          ? ['dashboard', 'checkin', 'members', 'payments', 'cashdesk', 'expenses', 'alerts']
+          : ['licenses'];
+      const logoSrc = db.settings.logo || DEFAULT_LOGO;
+      const alertCount = db.members.filter(m => ['soon', 'expired'].includes(status(m)) || debt(m) > 0).length;
+
+      document.getElementById('app').innerHTML = `
+        <div class="min-h-screen flex flex-col md:flex-row">
+          <aside class="app-sidebar w-full md:w-64 shrink-0 p-4 md:p-5 flex flex-col justify-between no-print" style="background:var(--sidebar); color:#fff;">
+            <div>
+              <div class="sidebar-brand flex md:flex-col items-center gap-3 mb-4 md:mb-6 text-center">
+                <img src="${esc(logoSrc)}" alt="Logo" class="w-12 h-12 md:w-20 md:h-20 rounded-2xl object-cover border border-white/10 shadow-lg">
+                <div>
+                  <div class="font-bold text-base leading-tight">${esc(db.settings.gym)}</div>
+                  <div class="text-xs text-white/50 mt-0.5">${esc(db.settings.city || 'Marrakech')}</div>
+                </div>
+              </div>
+              <nav class="app-nav flex md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0" aria-label="Navigation">
+                ${nav.map(k => `
+                  <button type="button" class="nav-btn shrink-0 md:shrink ${page === k ? 'active' : ''}" onclick="go('${k}')">
+                    <i data-lucide="${navIcons[k]}" class="w-4 h-4 shrink-0"></i>
+                    <span class="flex-1">${t(k)}</span>
+                    ${k === 'alerts' && alertCount > 0 ? `<span class="px-2 py-0.5 text-[11px] rounded-full bg-rose-500 text-white font-bold">${alertCount}</span>` : ''}
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+            <div class="hidden md:block pt-4 mt-6 border-t border-white/10 text-xs text-white/50">
+              <div class="font-semibold text-white/75 mb-1">GYMFLOW PRO · MARRAKECH</div>
+              <div>${t('appTag')}</div>
+            </div>
+          </aside>
+
+          <div class="flex-1 flex flex-col min-w-0">
+            <header class="surface border-x-0 border-t-0 px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-3 no-print">
+              <div>
+                <div class="font-bold text-base">${role === 'vendor' ? 'GymFlow SaaS · Marrakech' : esc(db.settings.gym)}</div>
+                <div class="text-xs muted">${currentAccount ? esc(currentAccount.name) + ' · ' + t(role) : t(role)}</div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${isCloudActive()
+                  ? `<span class="badge badge-ok">${t('cloudConnected')}</span>
+                     <button type="button" class="btn btn-sm" onclick="loadCloudData()" title="${t('cloudSyncNow')}"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> ${t('cloudSyncNow')}</button>
+                     <button type="button" class="btn btn-sm" onclick="cloudLogout()" title="${t('signOut')}"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> ${t('signOut')}</button>`
+                  : currentAccount
+                    ? `<span class="badge badge-ok">${esc(currentAccount.email)}</span>
+                       <button type="button" class="btn btn-sm" onclick="localLogout()"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> ${t('signOut')}</button>`
+                    : `<select aria-label="${t('role')}" class="!w-auto text-xs py-2" onchange="changeRole(this.value)">
+                      <option value="owner" ${role === 'owner' ? 'selected' : ''}>${t('owner')}</option>
+                      <option value="reception" ${role === 'reception' ? 'selected' : ''}>${t('reception')}</option>
+                      <option value="vendor" ${role === 'vendor' ? 'selected' : ''}>${t('vendor')}</option>
+                    </select>`
+                }
+                <button type="button" class="btn btn-sm" onclick="toggleTheme()" title="${t('appearance')}">
+                  <i data-lucide="${db.settings.theme === 'dark' ? 'sun' : 'moon'}" class="w-4 h-4"></i>
+                </button>
+                <button type="button" class="btn btn-sm" onclick="changeLang()">
+                  ${lang === 'ar' ? 'FR' : 'عربي'}
+                </button>
+              </div>
+            </header>
+
+            <main class="app-main p-4 md:p-8 max-w-7xl w-full mx-auto flex-1">
+              ${role === 'reception' ? `<div class="surface-2 rounded-xl px-4 py-2.5 text-xs muted mb-6 border-s-4 no-print" style="border-inline-start-color: var(--accent);">${t('receptionBanner')}</div>` : ''}
+              <div id="content"></div>
+            </main>
+          </div>
+        </div>
+      `;
+      renderContent();
+      if (window.lucide) lucide.createIcons();
+      if (window.innerWidth < 768) {
+        const activeNav = document.querySelector('.app-nav .nav-btn.active');
+        if (activeNav) activeNav.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
+    }
+
+    function heading(title, desc = '', action = '') {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 class="text-2xl font-extrabold tracking-tight m-0">${title}</h1>
+            ${desc ? `<p class="text-sm muted mt-1 mb-0">${desc}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">${action}</div>
+        </div>
+      `;
+    }
+
+    function metric(label, num, hint, iconName, accentCls = '') {
+      return `
+        <div class="surface rounded-2xl p-5">
+          <div class="flex items-center justify-between text-xs font-medium muted">
+            <span>${label}</span>
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent-soft); color:var(--accent);">
+              <i data-lucide="${iconName}" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="text-2xl font-extrabold my-2 ${accentCls}">${num}</div>
+          <div class="text-xs muted">${hint}</div>
+        </div>
+      `;
+    }
+
+    function avatarMarkup(m, large = false) {
+      const photo = typeof m.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.photo) ? m.photo : '';
+      return photo
+        ? `<img class="avatar ${large ? 'avatar-lg' : ''}" src="${esc(photo)}" alt="${esc(m.name)}">`
+        : `<span class="avatar ${large ? 'avatar-lg' : ''}">${esc((m.name || '?').charAt(0).toUpperCase())}</span>`;
+    }
+
+    function memberRow(m) {
+      return `
+        <div class="flex items-center gap-3 py-3 border-b last:border-0" style="border-color:var(--line)">
+          ${avatarMarkup(m)}
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm truncate">${esc(m.name)}</div>
+            <div class="text-xs muted">${m.end} · ${t(m.plan)}</div>
+          </div>
+          ${badge(m)}
+          ${btn(t('profile'), `profile('${m.id}')`, 'btn-sm')}
+        </div>
+      `;
+    }
+
+    function financialTotals(period) {
+      const sum = list => list.filter(x => period === 'all' || String(x.date).slice(0, 7) === period).reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+      const income = sum(db.payments), expenses = sum(db.expenses);
+      return { income, expenses, balance: income - expenses };
+    }
+
+    function validExpenseDate(date) {
+      const parsed = new Date(date + 'T12:00:00Z');
+      return Number.isFinite(parsed.getTime()) && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= '1900-01-01' && date <= '2100-12-31' && parsed.toISOString().slice(0, 10) === date;
+    }
+
+    function renderContent() {
+      destroyCharts();
+      const el = document.getElementById('content');
+
+      if (page === 'dashboard') {
+        const totals = financialTotals(dashboardPeriod);
+        const due = db.members.filter(m => ['soon', 'expired'].includes(status(m))).sort((a, b) => a.end.localeCompare(b.end));
+        const months = [...new Set([today().slice(0, 7), dashboardPeriod, ...db.payments.map(x => String(x.date).slice(0, 7)), ...db.expenses.map(x => String(x.date).slice(0, 7))])].filter(x => /^\d{4}-\d{2}$/.test(x)).sort().reverse();
+        const totalDebt = db.members.reduce((s, m) => s + debt(m), 0);
+
+        if (role === 'reception') {
+          el.innerHTML = heading(t('welcome'), t('overview'),
+            btn('+ ' + t('addexpense'), "expenseForm()") + btn('+ ' + t('pay'), "paymentForm()") + btn('+ ' + t('add'), "memberForm()", 'btn-primary')
+          ) + `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              ${metric(t('totalactive'), db.members.filter(m => ['active', 'soon'].includes(status(m))).length, `${db.members.length} ${t('members')}`, 'users')}
+              ${metric(t('alerts'), due.length, t('expiryAlerts'), 'bell-ring')}
+            </div>`;
+        } else {
+          el.innerHTML = heading(t('welcome'), t('overview'),
+            btn(t('printReport'), "showFinancialReport()", '') + btn('+ ' + t('addexpense'), "expenseForm()") + btn('+ ' + t('add'), "memberForm()", 'btn-primary')
+          ) + `
+            <div class="surface rounded-xl px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold muted">${t('financeperiod')}:</span>
+                <select aria-label="${t('financeperiod')}" class="!w-auto py-1.5 text-xs" onchange="dashboardPeriod=this.value;renderContent()">
+                  <option value="all" ${dashboardPeriod === 'all' ? 'selected' : ''}>${t('allperiods')}</option>
+                  ${months.map(m => `<option value="${m}" ${dashboardPeriod === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+              ${btn(t('printReport'), "showFinancialReport()", 'btn-sm')}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              ${metric(t('totalactive'), db.members.filter(m => ['active', 'soon'].includes(status(m))).length, `${db.members.length} ${t('members')}`, 'users')}
+              ${metric(t('periodincome'), `<span class="money">${money(totals.income)}</span>`, dashboardPeriod === 'all' ? t('allperiods') : dashboardPeriod, 'trending-up')}
+              ${metric(t('periodexpenses'), `<span class="money">${money(totals.expenses)}</span>`, dashboardPeriod === 'all' ? t('allperiods') : dashboardPeriod, 'trending-down')}
+              ${metric(t('periodbalance'), `<span class="money">${money(totals.balance)}</span>`, dashboardPeriod === 'all' ? t('allperiods') : dashboardPeriod, 'wallet', totals.balance >= 0 ? 'text-emerald-600' : 'text-rose-600')}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="surface rounded-2xl p-5 lg:col-span-2">
+                <h2 class="text-sm font-bold mb-4 m-0">${t('incomeVsExpense')}</h2>
+                <div class="relative h-64"><canvas id="chartCashflow"></canvas></div>
+              </div>
+              <div class="surface rounded-2xl p-5">
+                <h2 class="text-sm font-bold mb-4 m-0">${t('expenseBreakdown')}</h2>
+                <div class="relative h-64"><canvas id="chartExpenses"></canvas></div>
+              </div>
+            </div>`;
+        }
+        el.innerHTML += `
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+            <div class="surface rounded-2xl lg:col-span-2 overflow-hidden">
+              <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:var(--line)">
+                <h2 class="text-sm font-bold m-0 flex items-center gap-2">${t('due')} <span class="badge badge-warn">${due.length}</span></h2>
+                ${btn(t('seeall'), "go('alerts')", 'btn-sm')}
+              </div>
+              <div class="p-5">${due.slice(0, 4).map(memberRow).join('') || `<div class="py-8 text-center text-sm muted">${t('empty')}</div>`}</div>
+            </div>
+
+            <div class="rounded-2xl p-6 text-white flex flex-col justify-between" style="background:linear-gradient(135deg,#1d1218,#5c1b2c);">
+              <div>
+                <div class="text-[11px] uppercase tracking-widest text-rose-200/80 font-semibold">${esc(db.settings.gym)}</div>
+                <h2 class="text-xl font-bold mt-2 mb-1">${t('monthlabel')}</h2>
+                ${role === 'reception' ? `<p class="text-sm text-rose-100/80 mt-1">${t('payintro')}</p>` : `<p class="text-sm text-rose-100/80 mt-1">${t('debtstotal')}:</p><div class="text-2xl font-extrabold money mt-1">${money(totalDebt)}</div>`}
+              </div>
+              <div class="mt-5">${btn('+ ' + t('pay'), "paymentForm()", 'btn-primary w-full')}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="surface rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:var(--line)">
+                <h2 class="text-sm font-bold m-0">${t('recent')}</h2>
+                ${btn(t('seeall'), "go('payments')", 'btn-sm')}
+              </div>
+              ${paymentTable(db.payments.slice().reverse().slice(0, 4))}
+            </div>
+            <div class="surface rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color:var(--line)">
+                <h2 class="text-sm font-bold m-0">${t('recentexpenses')}</h2>
+                ${btn(t('seeall'), "go('expenses')", 'btn-sm')}
+              </div>
+              ${expenseTable(db.expenses.slice().reverse().slice(0, 4))}
+            </div>
+          </div>
+        `;
+        if (role === 'owner') renderDashboardCharts();
+      }
+
+      if (page === 'members') {
+        el.innerHTML = heading(t('members'), t('overview'), btn(t('importMembers'), 'importMembersForm()') + btn('+ ' + t('add'), "memberForm()", 'btn-primary')) + `
+          <div class="surface rounded-2xl overflow-hidden">
+            <div class="p-4 border-b flex flex-wrap gap-3" style="border-color:var(--line)">
+              <input class="flex-1 min-w-[200px]" aria-label="${t('search')}" placeholder="${t('search')}" value="${esc(query)}" oninput="query=this.value;renderMembers()">
+              <select class="!w-auto min-w-[160px]" aria-label="${t('status')}" onchange="filter=this.value;renderMembers()">
+                <option value="all">${t('all')}</option>
+                ${['active', 'soon', 'expired', 'frozen'].map(k => `<option value="${k}" ${filter === k ? 'selected' : ''}>${t(k)}</option>`).join('')}
+              </select>
+            </div>
+            <div id="membersTable"></div>
+          </div>
+        `;
+        renderMembers();
+      }
+
+      if (page === 'payments') {
+        const payActions = role === 'reception'
+          ? btn('+ ' + t('pay'), "paymentForm()", 'btn-primary')
+          : btn(t('exportCsv'), "exportCsv('payments')") + btn(t('deletedrecords'), "showDeleted('payments')") + btn('+ ' + t('pay'), "paymentForm()", 'btn-primary');
+        el.innerHTML = heading(t('payments'), t('payintro'), payActions) + (role === 'reception' ? '' : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            ${metric(t('paidtotal'), `<span class="money">${money(db.payments.reduce((s, p) => s + Number(p.amount), 0))}</span>`, t('payments'), 'arrow-down-left')}
+            ${metric(t('debtstotal'), `<span class="money">${money(db.members.reduce((s, m) => s + debt(m), 0))}</span>`, t('members'), 'clock')}
+          </div>`) + `
+          <div class="surface rounded-2xl overflow-hidden">${paymentTable(db.payments.slice().reverse())}</div>
+        `;
+      }
+
+      if (page === 'expenses') {
+        const categories = ['rent', 'utilities', 'equipment', 'salaries', 'cleaning', 'marketing', 'other'];
+        const filteredExp = db.expenses.slice().reverse().filter(x =>
+          (expFilter === 'all' || x.category === expFilter) &&
+          (!expQuery || (x.note || '').toLowerCase().includes(expQuery.toLowerCase()) || t(x.category).toLowerCase().includes(expQuery.toLowerCase()))
+        );
+        const totalExp = filteredExp.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const expActions = role === 'reception'
+          ? btn('+ ' + t('addexpense'), "expenseForm()", 'btn-primary')
+          : btn(t('exportCsv'), "exportCsv('expenses')") + btn(t('deletedrecords'), "showDeleted('expenses')") + btn('+ ' + t('addexpense'), "expenseForm()", 'btn-primary');
+        el.innerHTML = heading(t('expenses'), '', expActions) + (role === 'reception' ? '' : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            ${metric(t('totalExpenses'), `<span class="money">${money(totalExp)}</span>`, `${filteredExp.length} ${t('expenses')}`, 'receipt')}
+            ${metric(t('periodbalance'), `<span class="money">${money(financialTotals('all').balance)}</span>`, t('allperiods'), 'wallet')}
+          </div>`) + `
+          <div class="surface rounded-2xl overflow-hidden">
+            <div class="p-4 border-b flex flex-wrap gap-3" style="border-color:var(--line)">
+              <input class="flex-1 min-w-[200px]" placeholder="${t('search')}" value="${esc(expQuery)}" oninput="expQuery=this.value;renderContent()">
+              <select class="!w-auto min-w-[170px]" onchange="expFilter=this.value;renderContent()">
+                <option value="all">${t('allCategories')}</option>
+                ${categories.map(c => `<option value="${c}" ${expFilter === c ? 'selected' : ''}>${t(c)}</option>`).join('')}
+              </select>
+            </div>
+            ${expenseTable(filteredExp)}
+          </div>
+        `;
+      }
+
+      if (page === 'alerts') {
+        const due = db.members.filter(m => ['soon', 'expired'].includes(status(m))).sort((a, b) => a.end.localeCompare(b.end));
+        const debtors = db.members.filter(m => debt(m) > 0).sort((a, b) => debt(b) - debt(a));
+        const expiryRow = m => `
+          <div class="flex flex-wrap items-center gap-3 py-3 border-b last:border-0" style="border-color:var(--line)">
+            ${avatarMarkup(m)}
+            <div class="flex-1 min-w-[160px]">
+              <div class="font-semibold text-sm truncate">${esc(m.name)}</div>
+              <div class="text-xs muted">${m.end} · ${t(m.plan)}</div>
+            </div>
+            ${badge(m)}
+            <div class="flex gap-1.5 flex-wrap">
+              ${btn(t('renew'), `renewForm('${m.id}')`, 'btn-sm btn-primary')}
+              ${btn(t('whatsapp'), `whatsapp('${m.id}')`, 'btn-sm')}
+              ${btn(t('profile'), `profile('${m.id}')`, 'btn-sm')}
+            </div>
+          </div>
+        `;
+        const debtRow = m => `
+          <div class="flex flex-wrap items-center gap-3 py-3 border-b last:border-0" style="border-color:var(--line)">
+            ${avatarMarkup(m)}
+            <div class="flex-1 min-w-[160px]">
+              <div class="font-semibold text-sm truncate">${esc(m.name)}</div>
+              <div class="text-xs muted">${t('debt')}: <strong class="money text-rose-600">${money(debt(m))}</strong></div>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              ${btn(t('pay'), `paymentForm('${m.id}')`, 'btn-sm btn-primary')}
+              ${btn(t('whatsapp'), `whatsapp('${m.id}')`, 'btn-sm')}
+              ${btn(t('profile'), `profile('${m.id}')`, 'btn-sm')}
+            </div>
+          </div>
+        `;
+        el.innerHTML = heading(t('alerts'), t('alertintro')) + `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="surface rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b flex items-center justify-between gap-2" style="border-color:var(--line)">
+                <div>
+                  <h2 class="text-sm font-bold m-0 flex items-center gap-2">${t('expiryAlerts')} <span class="badge badge-warn">${due.length}</span></h2>
+                  <div class="text-xs muted mt-0.5">${t('expiryAlertsHint')}</div>
+                </div>
+              </div>
+              <div class="p-5">${due.map(expiryRow).join('') || `<div class="py-8 text-center text-sm muted">${t('empty')}</div>`}</div>
+            </div>
+
+            <div class="surface rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b flex items-center justify-between gap-2" style="border-color:var(--line)">
+                <div>
+                  <h2 class="text-sm font-bold m-0 flex items-center gap-2">${t('debtAlerts')} <span class="badge badge-bad">${debtors.length}</span></h2>
+                  <div class="text-xs muted mt-0.5">${t('debtAlertsHint')}</div>
+                </div>
+              </div>
+              <div class="p-5">${debtors.map(debtRow).join('') || `<div class="py-8 text-center text-sm muted">${t('empty')}</div>`}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (page === 'employees') {
+        el.innerHTML = heading(t('employees'), t('staffnote'), btn('+ ' + t('staffadd'), "staffForm()", 'btn-primary')) +
+          `<div class="surface rounded-2xl overflow-hidden">` +
+          table([t('name'), t('job'), t('phone'), t('salary'), t('actions')],
+            db.staff.map(s => [
+              `<strong>${esc(s.name)}</strong>`, esc(s.job), `<span class="phone">${esc(s.phone || '—')}</span>`,
+              `<span class="money">${money(s.salary)}</span>`,
+              `<div class="flex gap-2">${btn(t('recordSalaryExpense'), `recordSalary('${s.id}')`, 'btn-sm')}${btn(t('edit'), `staffForm('${s.id}')`, 'btn-sm')}</div>`
+            ])
+          ) + `</div>`;
+      }
+
+      if (page === 'settings') {
+        const logoSrc = db.settings.logo || DEFAULT_LOGO;
+        el.innerHTML = heading(t('settings'), t('settingsnote')) + `
+          <div class="surface rounded-2xl p-6 mb-6">
+            <form onsubmit="saveSettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2 flex items-center gap-4 pb-4 border-b" style="border-color:var(--line)">
+                <img src="${esc(logoSrc)}" alt="Logo" class="w-16 h-16 rounded-2xl object-cover border" style="border-color:var(--line)">
+                <div class="flex-1">
+                  <div class="text-sm font-bold mb-1">${t('gymLogo')}</div>
+                  <div class="flex flex-wrap gap-2">
+                    <label class="btn btn-sm cursor-pointer">${t('choosephoto')}<input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="chooseGymLogo(this)"></label>
+                    ${db.settings.logo ? btn(t('removeLogo'), 'removeGymLogo()', 'btn-sm') : ''}
+                  </div>
+                </div>
+              </div>
+              ${field('gym', t('gym'), 'text', db.settings.gym)}
+              ${field('city', t('city'), 'text', db.settings.city)}
+              ${field('phone', t('gymPhone'), 'tel', db.settings.phone, 'required="false"')}
+              ${selectField('theme', t('appearance'), [['light', t('lightmode')], ['dark', t('darkmode')]], db.settings.theme)}
+              <div class="md:col-span-2 pt-2"><h2 class="text-sm font-bold m-0">${t('prices')}</h2></div>
+              ${field('monthlyprice', t('monthlyprice'), 'number', db.settings.monthlyprice, 'min="0" step="0.01"')}
+              ${field('quarterprice', t('quarterprice'), 'number', db.settings.quarterprice, 'min="0" step="0.01"')}
+              ${field('yearprice', t('yearprice'), 'number', db.settings.yearprice, 'min="0" step="0.01"')}
+              ${field('alertdays', t('alertdays'), 'number', db.settings.alertdays, 'min="0" max="90"')}
+              ${field('ownerPin', t('ownerPin'), 'text', db.settings.ownerPin || '0000', 'maxlength="12"')}
+              <div class="md:col-span-2 flex justify-end pt-2"><button class="btn btn-primary">${t('save')}</button></div>
+            </form>
+          </div>
+
+          ${accountsSettingsHtml()}
+          <div class="surface rounded-2xl p-6 mb-6">
+            <h2 class="text-base font-bold m-0 mb-1">PWA</h2>
+            <p class="text-xs muted mb-4">${t('pwaNote')}</p>
+            <button type="button" class="btn btn-primary" onclick="installPwa()">${t('installApp')}</button>
+          </div>
+
+          <div class="surface rounded-2xl p-6 mb-6">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h2 class="text-base font-bold m-0">${t('cloudTitle')}</h2>
+              <span class="badge ${isCloudActive() ? 'badge-ok' : 'badge-muted'}">${isCloudActive() ? t('cloudConnected') : t('cloudLocal')}</span>
+            </div>
+            <p class="text-xs muted mb-4">${t('cloudDesc')}</p>
+            <form onsubmit="saveCloudConfigForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${field('cloudUrl', t('cloudUrl'), 'url', cloudConfig.url || '', 'placeholder="https://xxxxx.supabase.co"')}
+              ${field('cloudAnonKey', t('cloudAnonKey'), 'text', cloudConfig.anonKey || '', 'placeholder="eyJ..."')}
+              <div class="md:col-span-2 flex flex-wrap justify-end gap-2">
+                ${isCloudConfigured() ? btn(t('cloudDisconnect'), 'disconnectCloudConfig()', 'btn-sm btn-danger') : ''}
+                <button class="btn btn-primary">${t('cloudSave')}</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface rounded-2xl p-6 mb-6">
+            <h2 class="text-base font-bold m-0 mb-1">${t('backup')}</h2>
+            <p class="text-xs muted mb-4">${t('backuphelp')}</p>
+            <div class="flex flex-wrap items-center gap-3">
+              ${btn(t('downloadbackup'), 'downloadBackup()', 'btn-primary')}
+              <label class="btn cursor-pointer">${t('restorebackup')}<input type="file" accept="application/json,.json" class="hidden" onchange="readBackup(this)"></label>
+            </div>
+          </div>
+          <div>${btn(t('reset'), 'confirmResetDemo()', 'btn-danger')}</div>
+        `;
+      }
+
+      if (page === 'checkin') renderCheckin(el);
+      if (page === 'cashdesk') renderCashdesk(el);
+      if (page === 'audit') renderAudit(el);
+
+      if (page === 'licenses') {
+        const valid = db.licenses.filter(l => l.end >= today()).length;
+        const mrr = db.licenses.filter(l => l.end >= today()).reduce((s, l) => s + (Number(l.price) || 300), 0);
+        el.innerHTML = heading(t('licenses'), t('vendorintro'), btn('+ ' + t('licenseadd'), "licenseForm()", 'btn-primary')) + `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            ${metric(t('gymcount'), db.licenses.length, t('licensehint'), 'building-2')}
+            ${metric(t('valid'), valid, t('licensehint'), 'check-circle-2')}
+            ${metric(t('mrr'), `<span class="money">${money(mrr)}</span>`, t('monthly'), 'banknote')}
+          </div>
+          <div class="grid gap-3">
+            ${db.licenses.map(l => `
+              <div class="surface rounded-2xl p-5 flex flex-wrap items-center gap-4">
+                <span class="avatar">${esc(l.gym.charAt(0))}</span>
+                <div class="flex-1 min-w-[200px]">
+                  <div class="font-bold text-base">${esc(l.gym)}</div>
+                  <div class="text-xs muted mt-1">${esc(l.contact)} · <span class="money">${money(l.price || 300)}</span> / ${t('monthly')} · ${t('licenseend')}: ${l.end}</div>
+                </div>
+                <span class="badge ${l.end >= today() ? 'badge-ok' : 'badge-bad'}">${t(l.end >= today() ? 'active' : 'expired')}</span>
+                ${btn(t('edit'), `licenseForm('${l.id}')`, 'btn-sm')}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDashboardCharts() {
+      if (!window.Chart) return;
+      const isDark = db.settings.theme === 'dark';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      const textColor = isDark ? '#c7bcc2' : '#6e656a';
+
+      const cur = today().slice(0, 7);
+      const labels = Array.from({ length: 6 }, (_, i) => monthOffset(cur, i - 5));
+      const incData = labels.map(m => db.payments.filter(p => String(p.date).slice(0, 7) === m).reduce((s, p) => s + Number(p.amount), 0));
+      const expData = labels.map(m => db.expenses.filter(e => String(e.date).slice(0, 7) === m).reduce((s, e) => s + Number(e.amount), 0));
+
+      const ctx1 = document.getElementById('chartCashflow');
+      if (ctx1) {
+        chartInstances.push(new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: t('periodincome'), data: incData, backgroundColor: '#16794c', borderRadius: 6 },
+              { label: t('periodexpenses'), data: expData, backgroundColor: '#be2944', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor } }
+            }
+          }
+        }));
+      }
+
+      const cats = {};
+      for (const x of db.expenses) {
+        if (dashboardPeriod === 'all' || String(x.date).slice(0, 7) === dashboardPeriod) {
+          cats[x.category] = (cats[x.category] || 0) + (Number(x.amount) || 0);
+        }
+      }
+      const catKeys = Object.keys(cats);
+      const ctx2 = document.getElementById('chartExpenses');
+      if (ctx2) {
+        chartInstances.push(new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: catKeys.length ? catKeys.map(k => t(k)) : [t('empty')],
+            datasets: [{
+              data: catKeys.length ? catKeys.map(k => cats[k]) : [1],
+              backgroundColor: catKeys.length ? ['#be2944', '#0ea5e9', '#f59e0b', '#8b5cf6', '#10b981', '#ec4899', '#64748b'] : [gridColor],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '65%',
+            plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } } }
+          }
+        }));
+      }
+    }
+
+    function table(headers, rows) {
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-start border-collapse whitespace-nowrap">
+            <thead>
+              <tr style="background:var(--surface-2)">
+                ${headers.map(h => `<th class="text-xs font-semibold muted px-5 py-3.5 text-start">${h}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `<tr class="border-t" style="border-color:var(--line)">${r.map(c => `<td class="px-5 py-3.5 text-sm">${c}</td>`).join('')}</tr>`).join('')}
+            </tbody>
+          </table>
+          ${rows.length ? '' : `<div class="py-10 text-center text-sm muted">${t('empty')}</div>`}
+        </div>
+      `;
+    }
+
+    function renderMembers() {
+      const members = db.members.filter(m =>
+        (m.name + ' ' + m.phone + ' ' + (m.code || '')).toLowerCase().includes(query.toLowerCase()) &&
+        (filter === 'all' || status(m) === filter)
+      );
+      document.getElementById('membersTable').innerHTML = table(
+        [t('name'), t('plan'), t('end'), t('status'), t('debt'), t('actions')],
+        members.map(m => [
+          `<div class="flex items-center gap-3">${avatarMarkup(m)}<div><div class="font-semibold">${esc(m.name)}</div><div class="text-xs muted phone">${esc(m.phone || '—')} · ${esc(m.code || '')}</div></div></div>`,
+          t(m.plan), m.end, badge(m), `<span class="money">${money(debt(m))}</span>`,
+          btn(t('profile'), `profile('${m.id}')`, 'btn-sm')
+        ])
+      );
+    }
+
+    function paymentTable(list) {
+      return table([t('member'), t('amount'), t('date'), t('method'), t('actions')],
+        list.map(p => [
+          esc(db.members.find(m => m.id === p.member)?.name || '—'),
+          `<span class="money">${money(p.amount)}</span>`,
+          esc(p.date), t(p.method),
+          `<div class="flex gap-1.5">${btn(t('receipt'), `showReceipt('${p.id}')`, 'btn-sm')}${role === 'reception' ? '' : btn(t('edit'), `editPaymentForm('${p.id}')`, 'btn-sm') + btn(t('remove'), `confirmRemoval('payments','${p.id}')`, 'btn-sm btn-danger')}</div>`
+        ])
+      );
+    }
+
+    function expenseTable(list) {
+      const headers = role === 'reception'
+        ? [t('category'), t('amount'), t('date'), t('note')]
+        : [t('category'), t('amount'), t('date'), t('note'), t('actions')];
+      return table(headers,
+        list.map(x => {
+          const row = [
+            `<span class="badge badge-muted">${t(x.category)}</span>`,
+            `<span class="money">${money(Number(x.amount) || 0)}</span>`,
+            esc(x.date),
+            `<span class="muted">${esc(x.note || '—')}</span>`
+          ];
+          if (role !== 'reception') {
+            row.push(`<div class="flex gap-1.5">${btn(t('edit'), `expenseForm('${x.id}')`, 'btn-sm')}${btn(t('remove'), `confirmRemoval('expenses','${x.id}')`, 'btn-sm btn-danger')}</div>`);
+          }
+          return row;
+        })
+      );
+    }
+
+    function field(name, label, type = 'text', value = '', attrs = '') {
+      const req = attrs.includes('required="false"') ? '' : 'required';
+      return `<label class="grid gap-1.5 text-xs font-semibold"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attrs.replace('required="false"','')} ${req}></label>`;
+    }
+    function selectField(name, label, options, value, onchange = '') {
+      return `<label class="grid gap-1.5 text-xs font-semibold"><span>${label}</span><select name="${name}" ${onchange ? `onchange="${onchange}"` : ''}>${options.map(([k, txt]) => `<option value="${esc(k)}" ${k === value ? 'selected' : ''}>${esc(txt)}</option>`).join('')}</select></label>`;
+    }
+
+    function show(title, body) {
+      const d = document.getElementById('modal');
+      d.innerHTML = `
+        <div class="px-6 py-4 border-b flex items-center justify-between sticky top-0 z-10" style="background:var(--surface); border-color:var(--line)">
+          <h2 class="text-base font-bold m-0">${title}</h2>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('modal').close()">×</button>
+        </div>
+        <div>${body}</div>
+      `;
+      if (!d.open) d.showModal();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function form(title, body, submit) {
+      show(title, `<form onsubmit="${submit}" class="p-6"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${body}</div><div class="flex justify-end gap-2 mt-6">${btn(t('cancel'), "document.getElementById('modal').close()")}<button class="btn btn-primary">${t('save')}</button></div></form>`);
+    }
+
+    function values(e) { e.preventDefault(); return Object.fromEntries(new FormData(e.target)); }
+    function planPrice(plan) { return Number(db.settings[{ monthly: 'monthlyprice', quarter: 'quarterprice', year: 'yearprice' }[plan]]) || 0; }
+    function updatePlanPrice(select) {
+      const f = select.form, p = planPrice(select.value);
+      f.elements.namedItem('price').value = p;
+      f.elements.namedItem('paid').value = p;
+    }
+
+    function photoEditor(m = {}) {
+      return `
+        <div class="sm:col-span-2 surface-2 rounded-xl p-4">
+          <div class="text-xs font-bold mb-3">${t('memberphoto')}</div>
+          <div class="flex items-center gap-4">
+            <div data-photo-preview>${avatarMarkup(m, true)}</div>
+            <div class="flex-1 flex flex-wrap gap-2">
+              <label class="btn btn-sm cursor-pointer">${t('choosephoto')}<input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="chooseMemberPhoto(this)"></label>
+              <button type="button" class="btn btn-sm" onclick="removeMemberPhoto(this.form)">${t('removephoto')}</button>
+              <input name="photo" type="hidden" value="${esc(m.photo || '')}">
+            </div>
+          </div>
+          <div class="text-[11px] muted mt-2" data-photo-status>${t('photohelp')}</div>
+        </div>
+      `;
+    }
+
+    function removeMemberPhoto(f) {
+      f.elements.namedItem('photo').value = '';
+      f.querySelector('[data-photo-preview]').innerHTML = avatarMarkup({ name: f.elements.namedItem('name')?.value || '?' }, true);
+      f.querySelector('[data-photo-status]').textContent = t('photoready');
+    }
+
+    async function chooseMemberPhoto(input) {
+      const file = input.files[0], f = input.form;
+      if (!file) return;
+      const st = f.querySelector('[data-photo-status]'), saveBtn = f.querySelector('button.btn-primary');
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        input.value = ''; st.textContent = t('photoerror'); return;
+      }
+      saveBtn.disabled = true; st.textContent = t('photoloading');
+      let url;
+      try {
+        url = URL.createObjectURL(file);
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const photo = canvas.toDataURL('image/jpeg', 0.82);
+        f.elements.namedItem('photo').value = photo;
+        f.querySelector('[data-photo-preview]').innerHTML = avatarMarkup({ name: f.elements.namedItem('name')?.value || '?', photo }, true);
+        st.textContent = t('photoready');
+      } catch { st.textContent = t('photoerror'); }
+      finally { if (url) URL.revokeObjectURL(url); saveBtn.disabled = false; }
+    }
+
+    async function chooseGymLogo(input) {
+      const file = input.files[0]; if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        showToast(t('photoerror'), 'error'); return;
+      }
+      let url;
+      try {
+        url = URL.createObjectURL(file);
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const scale = Math.min(1, 200 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        db.settings.logo = canvas.toDataURL('image/jpeg', 0.85);
+        persist(); cloudExec((sb, gid) => sb.from('gyms').update({ logo: db.settings.logo }).eq('id', gid)); render(); showToast();
+      } catch { showToast(t('photoerror'), 'error'); }
+      finally { if (url) URL.revokeObjectURL(url); }
+    }
+    function removeGymLogo() { db.settings.logo = ''; persist(); cloudExec((sb, gid) => sb.from('gyms').update({ logo: '' }).eq('id', gid)); render(); showToast(); }
+
+    function memberForm() {
+      form(t('joined'),
+        photoEditor() +
+        field('name', t('name')) +
+        field('phone', t('phone'), 'tel', '', 'required="false"') +
+        selectField('plan', t('plan'), ['monthly', 'quarter', 'year'].map(x => [x, t(x)]), 'monthly', 'updatePlanPrice(this)') +
+        field('start', t('start'), 'date', today()) +
+        field('price', t('price'), 'number', db.settings.monthlyprice, 'min="0" step="0.01"') +
+        field('paid', t('paid'), 'number', db.settings.monthlyprice, 'min="0" step="0.01"'),
+        'saveMember(event)'
+      );
+    }
+
+    function saveMember(e) {
+      const v = values(e), price = +v.price, amount = +v.paid;
+      if (amount > price || !v.name.trim()) { showToast(t('invalid'), 'error'); return; }
+      const id = uid();
+      const newMem = {
+        id, name: v.name.trim(), phone: (v.phone || '').trim(), plan: v.plan,
+        originalStart: v.start, start: v.start,
+        end: datePlus(scheduledRenewal(v.start, v.start, v.plan), -1),
+        price, frozen: false, photo: v.photo || '', code: memberCode()
+      };
+      db.members.push(newMem);
+      let newPay = null;
+      if (amount > 0) { newPay = { id: uid(), member: id, amount, date: today(), method: 'cash' }; db.payments.push(newPay); }
+      logAudit('member.create', `${newMem.name} (${newMem.code}) · ${money(price)} · ${t('paid')}: ${money(amount)}`);
+      persist();
+      cloudExec(async (sb, gid) => {
+        const r1 = await sb.from('members').insert({ id: newMem.id, gym_id: gid, name: newMem.name, phone: newMem.phone, plan: newMem.plan, original_start: newMem.originalStart, start_date: newMem.start, end_date: newMem.end, price: newMem.price, frozen: false, photo: newMem.photo });
+        if (r1.error) return r1;
+        if (newPay) return sb.from('payments').insert({ id: newPay.id, gym_id: gid, member_id: newPay.member, amount: newPay.amount, date: newPay.date, method: newPay.method });
+        return r1;
+      });
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function profile(id) {
+      const m = db.members.find(x => x.id === id);
+      if (!m) return;
+      show(esc(m.name), `
+        <div class="p-6">
+          <div class="flex items-center gap-4 mb-5">
+            ${avatarMarkup(m, true)}
+            <div>
+              <div class="text-lg font-extrabold">${esc(m.name)}</div>
+              <div class="flex gap-2 mt-1">${badge(m)} <span class="badge badge-muted">${t(m.plan)}</span></div>
+            </div>
+          </div>
+          <div class="surface-2 rounded-xl p-4 grid grid-cols-2 gap-3 text-xs mb-5">
+            <div><span class="muted">${t('memberCode')}:</span> <strong>${esc(m.code || '—')}</strong></div>
+            <div><span class="muted">${t('phone')}:</span> <strong class="phone">${esc(m.phone || '—')}</strong></div>
+            <div><span class="muted">${t('originalstart')}:</span> <strong>${originalDate(m)}</strong></div>
+            <div><span class="muted">${t('start')}:</span> <strong>${m.start}</strong></div>
+            <div><span class="muted">${t('end')}:</span> <strong>${m.end}</strong></div>
+            <div><span class="muted">${t('nextrenewal')}:</span> <strong>${nextRenewal(m)}</strong></div>
+            <div><span class="muted">${t('debt')}:</span> <strong class="money">${money(debt(m))}</strong></div>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-5">
+            ${btn(t('editmember'), `editMemberForm('${id}')`, 'btn-sm')}
+            ${btn(t('renew'), `renewForm('${id}')`, 'btn-sm btn-primary')}
+            ${btn(t('pay'), `paymentForm('${id}')`, 'btn-sm')}
+            ${btn(t('whatsapp'), `whatsapp('${id}')`, 'btn-sm')}
+            ${btn(t(m.frozen ? 'unfreeze' : 'freeze'), `toggleFreeze('${id}')`, 'btn-sm')}
+            ${btn(t('confirmCheckin'), `doCheckin('${id}')`, 'btn-sm btn-primary')}
+          </div>
+          <div class="surface-2 rounded-xl p-4 mb-5 flex items-center gap-4">
+            <div id="memberQr" class="bg-white p-2 rounded-lg shrink-0" style="width:116px;height:116px"></div>
+            <div><div class="text-xs muted">${t('memberCode')}</div><div class="font-extrabold text-lg">${esc(m.code || '—')}</div><div class="text-xs muted">QR · ${esc(m.name)}</div></div>
+          </div>
+          <h3 class="text-sm font-bold mb-2">${t('history')}</h3>
+          ${paymentTable(db.payments.filter(p => p.member === id).slice().reverse())}
+        </div>
+      `);
+      setTimeout(() => renderMemberQr(m), 0);
+    }
+
+    function editMemberForm(id) {
+      const m = db.members.find(x => x.id === id); if (!m) return;
+      form(t('editmember'),
+        photoEditor(m) +
+        field('name', t('name'), 'text', m.name) +
+        field('phone', t('phone'), 'tel', m.phone, 'required="false"') +
+        field('originalStart', t('originalstart'), 'date', originalDate(m), 'onchange="recalculateEditEnd(this.form)"') +
+        selectField('plan', t('plan'), ['monthly', 'quarter', 'year'].map(k => [k, t(k)]), m.plan, 'recalculateEditEnd(this.form)') +
+        field('start', t('start'), 'date', m.start, 'onchange="recalculateEditEnd(this.form)"') +
+        field('end', t('end'), 'date', m.end, 'readonly'),
+        `saveMemberEdit(event,'${id}')`
+      );
+    }
+
+    function recalculateEditEnd(f) {
+      const s = f.elements.namedItem('start').value, a = f.elements.namedItem('originalStart').value, p = f.elements.namedItem('plan').value;
+      if (s && a) f.elements.namedItem('end').value = datePlus(scheduledRenewal(a, s, p), -1);
+    }
+
+    function saveMemberEdit(e, id) {
+      const v = values(e), m = db.members.find(x => x.id === id);
+      if (!m || !v.name.trim()) { showToast(t('invalid'), 'error'); return; }
+      if (v.originalStart > v.start) { showToast(t('invalidanchor'), 'error'); return; }
+      Object.assign(m, {
+        name: v.name.trim(), phone: (v.phone || '').trim(), plan: v.plan,
+        originalStart: v.originalStart, start: v.start,
+        end: datePlus(scheduledRenewal(v.originalStart, v.start, v.plan), -1),
+        photo: v.photo || ''
+      });
+      logAudit('member.update', `${m.name} (${m.code || ''}) · ${m.start} → ${m.end}`);
+      persist();
+      cloudExec((sb, gid) => sb.from('members').update({ name: m.name, phone: m.phone, plan: m.plan, original_start: m.originalStart, start_date: m.start, end_date: m.end, photo: m.photo }).eq('id', id).eq('gym_id', gid));
+      document.getElementById('modal').close(); render(); profile(id); showToast();
+    }
+
+    function paymentForm(id) {
+      const list = db.members.filter(m => debt(m) > 0);
+      if (!list.length) { show(t('pay'), `<div class="p-6 text-sm muted">${t('empty')}</div>`); return; }
+      const m = list.find(x => x.id === id) || list[0];
+      form(t('pay'),
+        selectField('member', t('member'), list.map(x => [x.id, `${x.name} · ${money(debt(x))}`]), m.id) +
+        field('amount', t('amount'), 'number', debt(m), 'min="0.01" step="0.01"') +
+        field('date', t('date'), 'date', today()) +
+        selectField('method', t('method'), ['cash', 'transfer', 'card'].map(k => [k, t(k)]), 'cash'),
+        'savePayment(event)'
+      );
+    }
+
+    function savePayment(e) {
+      const v = values(e), m = db.members.find(x => x.id === v.member), amount = Number(v.amount);
+      if (!m || !Number.isFinite(amount) || amount <= 0) { showToast(t('invalid'), 'error'); return; }
+      if (!validExpenseDate(v.date)) { showToast(t('dateerror'), 'error'); return; }
+      if (amount > debt(m)) { showToast(t('paymentlimit'), 'error'); return; }
+      const p = { id: uid(), member: m.id, amount, date: v.date, method: v.method };
+      db.payments.push(p);
+      logAudit('payment.create', `${m.name} · ${money(amount)} · ${t(v.method)} · ${v.date}`);
+      persist();
+      cloudExec((sb, gid) => sb.from('payments').insert({ id: p.id, gym_id: gid, member_id: p.member, amount: p.amount, date: p.date, method: p.method }));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function editPaymentForm(id) {
+      const p = db.payments.find(x => x.id === id); if (!p) return;
+      form(t('editpayment'),
+        selectField('member', t('member'), db.members.map(m => [m.id, m.name]), p.member) +
+        field('amount', t('amount'), 'number', p.amount, 'min="0.01" step="0.01"') +
+        field('date', t('date'), 'date', p.date) +
+        selectField('method', t('method'), ['cash', 'transfer', 'card'].map(k => [k, t(k)]), p.method),
+        `savePaymentEdit(event,'${id}')`
+      );
+    }
+
+    function savePaymentEdit(e, id) {
+      const v = values(e), idx = db.payments.findIndex(x => x.id === id), m = db.members.find(x => x.id === v.member), amount = Number(v.amount);
+      if (idx < 0 || !m || !Number.isFinite(amount) || amount <= 0) { showToast(t('invalid'), 'error'); return; }
+      if (!validExpenseDate(v.date)) { showToast(t('dateerror'), 'error'); return; }
+      const before = db.payments[idx], avail = debt(m) + (before.member === m.id ? Number(before.amount) : 0);
+      if (amount > avail) { showToast(t('paymentlimit'), 'error'); return; }
+      const updatedPay = { ...before, member: m.id, amount, date: v.date, method: v.method };
+      db.payments[idx] = updatedPay;
+      logAudit('payment.update', `${m.name} · ${money(before.amount)} → ${money(amount)} · ${before.date} → ${v.date}`);
+      persist();
+      cloudExec((sb, gid) => sb.from('payments').update({ member_id: updatedPay.member, amount: updatedPay.amount, date: updatedPay.date, method: updatedPay.method }).eq('id', id).eq('gym_id', gid));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function printDocument(boxId, filename) {
+      let inIframe = false;
+      try { inIframe = window.self !== window.top; } catch { inIframe = true; }
+      if (!inIframe && typeof window.print === 'function') {
+        window.print();
+        return;
+      }
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const printCss = `
+        *{box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:28px;color:#1c191b;max-width:820px;margin:auto;background:#fff;line-height:1.5}
+        .flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}
+        .grid{display:grid}.grid-cols-2{grid-template-columns:repeat(4,1fr)}.gap-3{gap:12px}
+        .w-12{width:52px}.h-12{height:52px}.rounded-xl{border-radius:12px}.rounded-2xl{border-radius:16px}.object-cover{object-fit:cover}
+        .surface-2{background:#faf8f9;border:1px solid #e9e2e5}
+        .p-3{padding:12px}.p-6{padding:24px}.pb-3{padding-bottom:12px}.pb-4{padding-bottom:16px}.pt-3{padding-top:12px}
+        .mt-1{margin-top:4px}.mb-2{margin-bottom:8px}
+        .space-y-3>*+*{margin-top:12px}.space-y-5>*+*{margin-top:20px}
+        .border-b{border-bottom:1px solid #e9e2e5}.border-t{border-top:1px solid #e9e2e5}
+        .text-xs{font-size:12px}.text-sm{font-size:13.5px}.text-base{font-size:15px}.text-lg{font-size:18px}.text-end{text-align:end}
+        .font-bold{font-weight:700}.font-extrabold{font-weight:800}.uppercase{text-transform:uppercase}
+        .muted{color:#6e656a}.text-emerald-600{color:#16794c}.text-rose-600{color:#be2944}
+        .money{font-weight:700;direction:ltr;unicode-bidi:embed;display:inline-block}
+        table{width:100%;border-collapse:collapse}
+        th,td{padding:10px 14px;border-bottom:1px solid #e9e2e5;text-align:start;font-size:13px}
+        th{background:#f5f2f4;color:#574f54;font-weight:700}
+        tr:last-child td{border-bottom:0}
+        @page{margin:14mm}
+        @media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print-btn{display:none}}
+      `;
+      const html = `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(filename)}</title><style>${printCss}</style></head><body>${box.innerHTML}<div class="no-print-btn" style="margin-top:24px;text-align:center"><button onclick="window.print()" style="padding:10px 22px;background:#be2944;color:#fff;border:0;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px">${t('printReceipt')}</button></div><script>window.onload=function(){try{window.print()}catch(e){}}<\/script></body></html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `${filename}.html`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('printDownloaded'));
+    }
+
+    function showReceipt(paymentId) {
+      const p = db.payments.find(x => x.id === paymentId); if (!p) return;
+      const m = db.members.find(x => x.id === p.member);
+      show(t('receipt'), `
+        <div class="p-6">
+          <div class="surface-2 rounded-2xl p-6 text-sm space-y-3" id="receipt-box">
+            <div class="flex items-center justify-between border-b pb-3" style="border-color:var(--line)">
+              <div>
+                <div class="font-extrabold text-base">${esc(db.settings.gym)}</div>
+                <div class="text-xs muted">${esc(db.settings.city || '')}</div>
+              </div>
+              <div class="text-xs muted">${t('receiptNo')}: #${esc(p.id.slice(0, 8).toUpperCase())}</div>
+            </div>
+            <div class="flex justify-between"><span class="muted">${t('member')}:</span><strong>${esc(m?.name || '—')}</strong></div>
+            <div class="flex justify-between"><span class="muted">${t('date')}:</span><strong>${esc(p.date)}</strong></div>
+            <div class="flex justify-between"><span class="muted">${t('method')}:</span><strong>${t(p.method)}</strong></div>
+            <div class="flex justify-between text-base border-t pt-3" style="border-color:var(--line)">
+              <span class="font-bold">${t('amount')}:</span>
+              <strong class="money text-emerald-600">${money(p.amount)}</strong>
+            </div>
+            ${m ? `<div class="flex justify-between text-xs"><span class="muted">${t('debt')}:</span><span class="money">${money(debt(m))}</span></div>` : ''}
+          </div>
+          <div class="flex justify-end gap-2 mt-5 no-print">
+            ${btn(t('close'), "document.getElementById('modal').close()")}
+            ${btn(t('printReceipt'), `printDocument('receipt-box','recu-${esc(p.id.slice(0,8))}')`, 'btn-primary')}
+          </div>
+        </div>
+      `);
+    }
+
+    function showFinancialReport(period = dashboardPeriod) {
+      if (role === 'reception') return;
+      const totals = financialTotals(period);
+      const totalDebt = db.members.reduce((acc, m) => acc + debt(m), 0);
+      const periodLabel = period === 'all' ? t('allperiods') : period;
+      const logoSrc = db.settings.logo || DEFAULT_LOGO;
+
+      const expList = db.expenses.filter(x => period === 'all' || String(x.date).slice(0, 7) === period);
+      const expByCat = {};
+      for (const x of expList) {
+        if (!expByCat[x.category]) expByCat[x.category] = { count: 0, total: 0 };
+        expByCat[x.category].count++;
+        expByCat[x.category].total += Number(x.amount) || 0;
+      }
+      const catRows = Object.entries(expByCat).sort((a, b) => b[1].total - a[1].total);
+
+      const payList = db.payments.filter(p => period === 'all' || String(p.date).slice(0, 7) === period);
+      const payByMethod = {};
+      for (const p of payList) {
+        if (!payByMethod[p.method]) payByMethod[p.method] = { count: 0, total: 0 };
+        payByMethod[p.method].count++;
+        payByMethod[p.method].total += Number(p.amount) || 0;
+      }
+      const methodRows = Object.entries(payByMethod).sort((a, b) => b[1].total - a[1].total);
+
+      show(t('monthlyReport'), `
+        <div class="p-6">
+          <div id="report-box" class="space-y-5 text-sm">
+            <div class="flex items-center justify-between border-b pb-4" style="border-color:var(--line)">
+              <div class="flex items-center gap-3">
+                <img src="${esc(logoSrc)}" alt="Logo" class="w-12 h-12 rounded-xl object-cover">
+                <div>
+                  <div class="font-extrabold text-lg">${esc(db.settings.gym)}</div>
+                  <div class="text-xs muted">${esc(db.settings.city || '')} ${db.settings.phone ? '· ' + esc(db.settings.phone) : ''}</div>
+                </div>
+              </div>
+              <div class="text-end text-xs">
+                <div class="font-bold text-sm">${t('monthlyReport')}</div>
+                <div class="muted">${t('financeperiod')}: <strong>${esc(periodLabel)}</strong></div>
+                <div class="muted">${t('reportDate')}: ${today()}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="surface-2 rounded-xl p-3">
+                <div class="text-xs muted">${t('periodincome')}</div>
+                <div class="font-extrabold text-base money text-emerald-600 mt-1">${money(totals.income)}</div>
+              </div>
+              <div class="surface-2 rounded-xl p-3">
+                <div class="text-xs muted">${t('periodexpenses')}</div>
+                <div class="font-extrabold text-base money text-rose-600 mt-1">${money(totals.expenses)}</div>
+              </div>
+              <div class="surface-2 rounded-xl p-3">
+                <div class="text-xs muted">${t('periodbalance')}</div>
+                <div class="font-extrabold text-base money ${totals.balance >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${money(totals.balance)}</div>
+              </div>
+              <div class="surface-2 rounded-xl p-3">
+                <div class="text-xs muted">${t('debtstotal')}</div>
+                <div class="font-extrabold text-base money mt-1">${money(totalDebt)}</div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase muted mb-2">${t('categoryBreakdown')}</h3>
+              <div class="surface-2 rounded-xl overflow-hidden">
+                ${table([t('category'), t('operationsCount'), t('amount'), t('sharePercent')],
+                  catRows.map(([cat, d]) => [
+                    t(cat),
+                    d.count,
+                    `<span class="money">${money(d.total)}</span>`,
+                    totals.expenses > 0 ? Math.round((d.total / totals.expenses) * 100) + '%' : '0%'
+                  ])
+                )}
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase muted mb-2">${t('methodBreakdown')}</h3>
+              <div class="surface-2 rounded-xl overflow-hidden">
+                ${table([t('method'), t('operationsCount'), t('amount'), t('sharePercent')],
+                  methodRows.map(([m, d]) => [
+                    t(m),
+                    d.count,
+                    `<span class="money">${money(d.total)}</span>`,
+                    totals.income > 0 ? Math.round((d.total / totals.income) * 100) + '%' : '0%'
+                  ])
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 mt-6 no-print">
+            ${btn(t('close'), "document.getElementById('modal').close()")}
+            ${btn(t('printReceipt'), `printDocument('report-box','rapport-${esc(period)}')`, 'btn-primary')}
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmRemoval(kind, id) {
+      const x = db[kind].find(a => a.id === id); if (!x) return;
+      const name = kind === 'payments' ? (db.members.find(m => m.id === x.member)?.name || '—') : t(x.category);
+      show(t('confirmremove'), `
+        <div class="p-6">
+          <p class="font-semibold text-sm m-0 mb-3">${esc(name)} · <span class="money">${money(x.amount)}</span> · ${esc(x.date)}</p>
+          <div class="surface-2 rounded-xl p-3 text-xs muted mb-5">${t('removenote')}</div>
+          <div class="flex justify-end gap-2">
+            ${btn(t('cancel'), "document.getElementById('modal').close()")}
+            ${btn(t('remove'), `removeFinancial('${kind}','${id}')`, 'btn-danger')}
+          </div>
+        </div>
+      `);
+    }
+
+    function removeFinancial(kind, id) {
+      const idx = db[kind].findIndex(x => x.id === id); if (idx < 0) return;
+      const [rec] = db[kind].splice(idx, 1);
+      db.deletedFinancial = db.deletedFinancial || [];
+      const delAt = new Date().toISOString();
+      db.deletedFinancial.push({ trashId: uid(), kind, index: idx, record: rec, deletedAt: delAt });
+      logAudit(kind + '.delete', `${kind === 'payments' ? (db.members.find(m => m.id === rec.member)?.name || rec.member) : t(rec.category)} · ${money(rec.amount)} · ${rec.date}`);
+      persist();
+      cloudExec((sb, gid) => sb.from(kind).update({ deleted_at: delAt }).eq('id', id).eq('gym_id', gid));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function showDeleted(kind) {
+      const list = (db.deletedFinancial || []).filter(x => x.kind === kind).slice().reverse();
+      show(t('deletedrecords'), `
+        <div class="p-6">
+          <div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('restorenote')}</div>
+          ${table([t(kind === 'payments' ? 'member' : 'category'), t('amount'), t('date'), t('actions')],
+            list.map(x => [
+              esc(kind === 'payments' ? (db.members.find(m => m.id === x.record.member)?.name || '—') : t(x.record.category)),
+              `<span class="money">${money(x.record.amount)}</span>`,
+              esc(x.record.date),
+              btn(t('restore'), `restoreFinancial('${x.trashId}')`, 'btn-sm')
+            ])
+          )}
+        </div>
+      `);
+    }
+
+    function restoreFinancial(trashId) {
+      const idx = (db.deletedFinancial || []).findIndex(x => x.trashId === trashId); if (idx < 0) return;
+      const del = db.deletedFinancial[idx];
+      if (del.kind === 'payments') {
+        const m = db.members.find(x => x.id === del.record.member);
+        if (!m || Number(del.record.amount) > debt(m)) { showToast(t('restorelimit'), 'error'); return; }
+      }
+      db[del.kind].splice(Math.min(del.index, db[del.kind].length), 0, del.record);
+      db.deletedFinancial.splice(idx, 1);
+      logAudit(del.kind + '.restore', `${money(del.record.amount)} · ${del.record.date}`);
+      persist();
+      cloudExec((sb, gid) => sb.from(del.kind).update({ deleted_at: null }).eq('id', del.record.id).eq('gym_id', gid));
+      render(); showDeleted(del.kind); showToast();
+    }
+
+    function renewForm(id) {
+      const m = db.members.find(x => x.id === id), start = nextRenewal(m);
+      form(t('renew') + ' · ' + esc(m.name),
+        selectField('plan', t('plan'), ['monthly', 'quarter', 'year'].map(k => [k, t(k)]), m.plan, `updatePlanPrice(this);updateRenewalPreview(this.form,'${id}')`) +
+        field('start', t('start'), 'date', start, 'readonly') +
+        field('end', t('end'), 'date', datePlus(scheduledRenewal(originalDate(m), start, m.plan), -1), 'readonly') +
+        field('price', t('price'), 'number', planPrice(m.plan), 'min="0" step="0.01"') +
+        field('paid', t('paid'), 'number', planPrice(m.plan), 'min="0" step="0.01"'),
+        `saveRenew(event,'${id}')`
+      );
+    }
+
+    function updateRenewalPreview(f, id) {
+      const m = db.members.find(x => x.id === id), due = scheduledRenewal(originalDate(m), nextRenewal(m), f.elements.namedItem('plan').value);
+      f.elements.namedItem('end').value = datePlus(due, -1);
+    }
+
+    function saveRenew(e, id) {
+      const v = values(e), m = db.members.find(x => x.id === id), price = Number(v.price), amount = Number(v.paid);
+      if (!m || price < 0 || amount < 0 || amount > price) { showToast(t('invalid'), 'error'); return; }
+      const start = nextRenewal(m);
+      m.originalStart = originalDate(m);
+      m.price += price; m.start = start;
+      m.end = datePlus(scheduledRenewal(m.originalStart, start, v.plan), -1);
+      m.plan = v.plan; m.frozen = false;
+      let renewPay = null;
+      if (amount > 0) { renewPay = { id: uid(), member: id, amount, date: today(), method: 'cash' }; db.payments.push(renewPay); }
+      logAudit('member.renew', `${m.name} · ${t(v.plan)} · ${m.start} → ${m.end} · ${money(amount)}`);
+      persist();
+      cloudExec(async (sb, gid) => {
+        const r1 = await sb.from('members').update({ price: m.price, start_date: m.start, end_date: m.end, plan: m.plan, frozen: false }).eq('id', id).eq('gym_id', gid);
+        if (r1.error) return r1;
+        if (renewPay) return sb.from('payments').insert({ id: renewPay.id, gym_id: gid, member_id: renewPay.member, amount: renewPay.amount, date: renewPay.date, method: renewPay.method });
+        return r1;
+      });
+      document.getElementById('modal').close(); render(); profile(id); showToast();
+    }
+
+    function toggleFreeze(id) {
+      const m = db.members.find(x => x.id === id);
+      if (m) { m.frozen = !m.frozen; logAudit(m.frozen ? 'member.freeze' : 'member.unfreeze', m.name); persist(); cloudExec((sb, gid) => sb.from('members').update({ frozen: m.frozen }).eq('id', id).eq('gym_id', gid)); render(); profile(id); showToast(); }
+    }
+
+    function whatsapp(id) {
+      const m = db.members.find(x => x.id === id);
+      if (!m || !m.phone) { show(t('whatsapp'), `<div class="p-6 text-sm muted">${t('noPhone')}</div>`); return; }
+      let number = m.phone.replace(/[^0-9]/g, '');
+      if (number.startsWith('00')) number = number.slice(2);
+      if (/^0[5-7]\d{8}$/.test(number)) number = '212' + number.slice(1);
+      const msg = lang === 'ar'
+        ? `سلام ${m.name}، تذكير من ${db.settings.gym}: اشتراكك كيسالي نهار ${m.end}. مرحبا بك لتجديد الاشتراك.`
+        : `Bonjour ${m.name}, rappel de ${db.settings.gym} : votre abonnement se termine le ${m.end}. À bientôt !`;
+      show(t('whatsapp'), `
+        <div class="p-6">
+          <div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('waintro')}</div>
+          <p class="text-sm mb-5">${esc(msg)}</p>
+          <a class="btn btn-primary no-underline" target="_blank" rel="noopener" href="https://wa.me/${number}?text=${encodeURIComponent(msg)}">${t('whatsapp')} ↗</a>
+        </div>
+      `);
+    }
+
+    function expenseForm(id) {
+      const entry = db.expenses.find(x => x.id === id) || { category: 'rent', amount: '', date: today(), note: '' };
+      const categories = ['rent', 'utilities', 'equipment', 'salaries', 'cleaning', 'marketing', 'other'];
+      form(t(id ? 'editexpense' : 'addexpense'),
+        selectField('category', t('category'), categories.map(k => [k, t(k)]), entry.category) +
+        field('amount', t('amount'), 'number', entry.amount, 'min="0.01" step="0.01"') +
+        field('date', t('date'), 'date', entry.date) +
+        selectField('method', t('method'), ['cash', 'transfer', 'card'].map(k => [k, t(k)]), entry.method || 'cash') +
+        `<label class="grid gap-1.5 text-xs font-semibold"><span>${t('note')}</span><input name="note" maxlength="150" value="${esc(entry.note || '')}"></label>`,
+        `saveExpense(event,'${id || ''}')`
+      );
+    }
+
+    function saveExpense(e, id) {
+      const v = values(e), amount = Number(v.amount);
+      if (!validExpenseDate(v.date) || !Number.isFinite(amount) || amount <= 0) { showToast(t('invalid'), 'error'); return; }
+      const idx = db.expenses.findIndex(x => x.id === id);
+      const entry = { id: idx >= 0 ? db.expenses[idx].id : uid(), category: v.category, amount, date: v.date, note: (v.note || '').trim(), method: v.method || 'cash' };
+      if (idx >= 0) db.expenses[idx] = entry; else db.expenses.push(entry);
+      logAudit(idx >= 0 ? 'expense.update' : 'expense.create', `${t(entry.category)} · ${money(amount)} · ${t(entry.method)} · ${entry.date} ${entry.note || ''}`);
+      persist();
+      cloudExec((sb, gid) => idx >= 0
+        ? sb.from('expenses').update({ category: entry.category, amount: entry.amount, date: entry.date, note: entry.note }).eq('id', entry.id).eq('gym_id', gid)
+        : sb.from('expenses').insert({ id: entry.id, gym_id: gid, category: entry.category, amount: entry.amount, date: entry.date, note: entry.note }));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function staffForm(id) {
+      const s = db.staff.find(x => x.id === id) || { name: '', phone: '', job: '', salary: 0 };
+      form(t(id ? 'edit' : 'staffadd'),
+        field('name', t('name'), 'text', s.name) +
+        field('job', t('job'), 'text', s.job) +
+        field('phone', t('phone'), 'tel', s.phone, 'required="false"') +
+        field('salary', t('salary'), 'number', s.salary, 'min="0" step="0.01"'),
+        `saveStaff(event,'${id || ''}')`
+      );
+    }
+
+    function saveStaff(e, id) {
+      const v = values(e); v.salary = +v.salary;
+      const idx = db.staff.findIndex(s => s.id === id);
+      const stf = idx < 0 ? { ...v, id: uid() } : { ...v, id };
+      if (idx < 0) db.staff.push(stf); else db.staff[idx] = stf;
+      logAudit(idx < 0 ? 'staff.create' : 'staff.update', `${stf.name} · ${stf.job} · ${money(stf.salary)}`);
+      persist();
+      cloudExec((sb, gid) => idx < 0
+        ? sb.from('staff').insert({ id: stf.id, gym_id: gid, name: stf.name, job: stf.job, phone: stf.phone || '', salary: stf.salary })
+        : sb.from('staff').update({ name: stf.name, job: stf.job, phone: stf.phone || '', salary: stf.salary }).eq('id', stf.id).eq('gym_id', gid));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function recordSalary(staffId) {
+      const s = db.staff.find(x => x.id === staffId);
+      if (!s || Number(s.salary) <= 0) { showToast(t('invalid'), 'error'); return; }
+      const salExp = { id: uid(), category: 'salaries', amount: Number(s.salary), date: today(), note: `${s.name} (${s.job})`, method: 'cash' };
+      db.expenses.push(salExp);
+      logAudit('expense.create', `${t('salaries')} · ${s.name} · ${money(s.salary)}`);
+      persist();
+      cloudExec((sb, gid) => sb.from('expenses').insert({ id: salExp.id, gym_id: gid, category: salExp.category, amount: salExp.amount, date: salExp.date, note: salExp.note }));
+      render(); showToast(t('salaryRecorded'));
+    }
+
+    function saveSettings(e) {
+      const v = values(e);
+      if (!v.gym.trim()) { showToast(t('invalid'), 'error'); return; }
+      db.settings = {
+        ...db.settings,
+        gym: v.gym.trim(), city: (v.city || '').trim(), phone: (v.phone || '').trim(),
+        theme: v.theme, alertdays: +v.alertdays, ownerPin: (v.ownerPin || '0000').trim(),
+        monthlyprice: +v.monthlyprice, quarterprice: +v.quarterprice, yearprice: +v.yearprice
+      };
+      logAudit('settings.update', db.settings.gym);
+      persist();
+      cloudExec((sb, gid) => sb.from('gyms').update({ name: db.settings.gym, city: db.settings.city, phone: db.settings.phone, alertdays: db.settings.alertdays, monthlyprice: db.settings.monthlyprice, quarterprice: db.settings.quarterprice, yearprice: db.settings.yearprice }).eq('id', gid));
+      render(); showToast();
+    }
+
+    function exportCsv(kind) {
+      const rows = kind === 'payments'
+        ? [['ID', t('member'), t('amount'), t('date'), t('method')], ...db.payments.map(p => [p.id, db.members.find(m => m.id === p.member)?.name || '', p.amount, p.date, t(p.method)])]
+        : [['ID', t('category'), t('amount'), t('date'), t('note')], ...db.expenses.map(x => [x.id, t(x.category), x.amount, x.date, x.note || ''])];
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `${kind}-${today()}.csv`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('exportCsv'));
+    }
+
+    let pendingBackup = null;
+    function downloadBackup() {
+      const content = JSON.stringify({ format: 'chabab-koutoubia-backup', version: 1, exportedAt: new Date().toISOString(), data: db }, null, 2);
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `gymflow-backup-${today()}.json`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(t('backupready'));
+    }
+
+    async function readBackup(input) {
+      const file = input.files[0]; pendingBackup = null; if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || parsed.format !== 'chabab-koutoubia-backup' || !parsed.data || !Array.isArray(parsed.data.members)) throw Error();
+        pendingBackup = parsed.data;
+        show(t('confirmrestore'), `
+          <div class="p-6">
+            <div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('restorewarning')}</div>
+            <p class="text-sm mb-5">${t('restoredgym')}: <strong>${esc(pendingBackup.settings?.gym || '')}</strong> · ${pendingBackup.members.length} ${t('members')}</p>
+            <div class="flex justify-end gap-2">
+              ${btn(t('cancel'), "pendingBackup=null;document.getElementById('modal').close()")}
+              ${btn(t('confirmrestore'), 'confirmRestore()', 'btn-primary')}
+            </div>
+          </div>
+        `);
+      } catch { showToast(t('backupinvalid'), 'error'); }
+      finally { input.value = ''; }
+    }
+
+    function confirmRestore() {
+      if (!pendingBackup) return;
+      db = ensureAnchors({ ...seed(), ...pendingBackup, settings: normalizeSettings(pendingBackup.settings || {}) });
+      pendingBackup = null;
+      persist(); document.getElementById('modal').close(); page = 'settings'; render(); showToast(t('restorecomplete'));
+    }
+
+    function confirmResetDemo() {
+      show(t('reset'), `
+        <div class="p-6">
+          <p class="text-sm mb-5">${t('resetconfirm')}</p>
+          <div class="flex justify-end gap-2">
+            ${btn(t('cancel'), "document.getElementById('modal').close()")}
+            ${btn(t('confirm'), 'doResetDemo()', 'btn-danger')}
+          </div>
+        </div>
+      `);
+    }
+    function doResetDemo() {
+      db = {
+        ...db,
+        members: [],
+        payments: [],
+        expenses: [],
+        staff: [],
+        deletedFinancial: [],
+        financialAudit: [],
+        attendance: [],
+        cashClosings: [],
+        auditLog: []
+      };
+      persist(); document.getElementById('modal').close(); render(); showToast();
+    }
+
+    function licenseForm(id) {
+      const l = db.licenses.find(x => x.id === id) || { gym: '', contact: '', price: 300, end: datePlus(today(), 365) };
+      form(t(id ? 'edit' : 'licenseadd'),
+        field('gym', t('gym'), 'text', l.gym) +
+        field('contact', t('contact'), 'text', l.contact) +
+        field('price', t('licensePrice'), 'number', l.price || 300, 'min="0" step="1"') +
+        field('end', t('licenseend'), 'date', l.end),
+        `saveLicense(event,'${id || ''}')`
+      );
+    }
+
+    function saveLicense(e, id) {
+      const v = values(e); v.price = +v.price;
+      const i = db.licenses.findIndex(l => l.id === id);
+      const lic = i < 0 ? { ...v, id: uid() } : { ...v, id };
+      if (i < 0) db.licenses.push(lic); else db.licenses[i] = lic;
+      persist();
+      cloudExec((sb) => i < 0
+        ? sb.from('gyms').insert({ id: lic.id, name: lic.gym, contact: lic.contact || '', license_price: lic.price, license_end: lic.end })
+        : sb.from('gyms').update({ name: lic.gym, contact: lic.contact || '', license_price: lic.price, license_end: lic.end }).eq('id', lic.id));
+      document.getElementById('modal').close(); render(); showToast();
+    }
+
+    // =====================================================================
+    // V2 pilot features: import, check-in/QR, daily cash, audit, accounts, PWA
+    // =====================================================================
+    function memberCode() {
+      let code;
+      do { code = 'GF-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+      while ((db.members || []).some(m => m.code === code));
+      return code;
+    }
+    function actorName() {
+      if (currentAccount) return `${currentAccount.name} (${currentAccount.email})`;
+      if (cloudProfile) return `${cloudProfile.full_name || cloudSession?.user?.email || role} (${role})`;
+      return role;
+    }
+    function logAudit(action, details = '') {
+      db.auditLog = Array.isArray(db.auditLog) ? db.auditLog : [];
+      db.auditLog.push({ id: uid(), at: new Date().toISOString(), actor: actorName(), role, action, details: String(details || '') });
+      if (db.auditLog.length > 5000) db.auditLog = db.auditLog.slice(-5000);
+    }
+    function ensureV2() {
+      db.attendance = Array.isArray(db.attendance) ? db.attendance : [];
+      db.cashClosings = Array.isArray(db.cashClosings) ? db.cashClosings : [];
+      db.auditLog = Array.isArray(db.auditLog) ? db.auditLog : (Array.isArray(db.financialAudit) ? db.financialAudit : []);
+      db.accounts = Array.isArray(db.accounts) ? db.accounts : [];
+      db.members = Array.isArray(db.members) ? db.members : [];
+      db.expenses = Array.isArray(db.expenses) ? db.expenses : [];
+      const used = new Set();
+      for (const m of db.members) {
+        if (!m.code || used.has(m.code)) m.code = memberCode();
+        used.add(m.code);
+      }
+      for (const x of db.expenses) if (!x.method) x.method = 'cash';
+      if (!cashDate) cashDate = today();
+      try {
+        const savedId = sessionStorage.getItem('atlas-account-id');
+        const acc = db.accounts.find(a => a.id === savedId && a.active !== false);
+        if (acc) { currentAccount = acc; role = acc.role; }
+      } catch {}
+      persist();
+    }
+
+    // ---------------- Import Excel / CSV ----------------
+    function importMembersForm() {
+      importPreview = null;
+      show(t('importMembers'), `
+        <div class="p-6">
+          <div class="surface-2 rounded-xl p-4 text-sm muted mb-5">${t('importHelp')}</div>
+          <div class="flex flex-wrap gap-2 mb-5">
+            ${btn(t('downloadTemplate'), 'downloadImportTemplate()')}
+            <label class="btn btn-primary cursor-pointer">${t('chooseImportFile')}
+              <input type="file" accept=".csv,.xlsx,.xls,text/csv" class="hidden" onchange="handleImportFile(this)">
+            </label>
+          </div>
+          <div class="text-xs muted">name · phone · plan (monthly/quarter/year) · start · end · price · paid · code</div>
+          <div id="importPreviewBox" class="mt-5"></div>
+        </div>`);
+    }
+    function downloadImportTemplate() {
+      const rows = [
+        ['name','phone','plan','start','end','price','paid','code'],
+        ['Youssef Amrani','+212661234567','monthly',today(),datePlus(today(),29),200,200,''],
+        ['Sara El Idrissi','+212662345678','quarter',today(),datePlus(today(),89),550,300,'']
+      ];
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'modele-import-membres.csv'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function normalizeHeader(h) {
+      return String(h || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+    }
+    function importField(row, aliases) {
+      const map = {};
+      for (const [k, v] of Object.entries(row || {})) map[normalizeHeader(k)] = v;
+      for (const a of aliases) {
+        const key = normalizeHeader(a);
+        if (map[key] !== undefined && String(map[key]).trim() !== '') return map[key];
+      }
+      return '';
+    }
+    function parseImportDate(value) {
+      if (value === '' || value === null || value === undefined) return '';
+      if (typeof value === 'number' && value > 20000 && value < 80000) {
+        const d = new Date(Math.round((value - 25569) * 86400 * 1000));
+        return isoDate(d);
+      }
+      const txt = String(value).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(txt)) return txt.slice(0, 10);
+      const m = txt.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+      if (m) {
+        const y = m[3].length === 2 ? '20' + m[3] : m[3];
+        return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+      }
+      const d = new Date(txt);
+      return Number.isFinite(d.getTime()) ? isoDate(d) : '';
+    }
+    function parseImportPlan(value) {
+      const v = normalizeHeader(value);
+      if (['quarter','trimestre','3mois','3months','trimestriel','ثلاثةاشهر','3أشهر'].includes(v) || v.includes('quarter') || v.includes('trimest')) return 'quarter';
+      if (['year','annual','annuel','annee','12mois','سنوي','سنة'].includes(v) || v.includes('annuel') || v.includes('annual')) return 'year';
+      return 'monthly';
+    }
+    function parseCsvText(text) {
+      const firstLine = text.split(/\r?\n/).find(x => x.trim()) || '';
+      const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+      const rows = []; let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], n = text[i + 1];
+        if (quoted) {
+          if (c === '"' && n === '"') { cell += '"'; i++; }
+          else if (c === '"') quoted = false;
+          else cell += c;
+        } else if (c === '"') quoted = true;
+        else if (c === delimiter) { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      const clean = rows.filter(r => r.some(c => String(c).trim() !== ''));
+      if (!clean.length) return [];
+      const headers = clean[0].map(h => String(h).replace(/^\uFEFF/, '').trim());
+      return clean.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
+    }
+    async function handleImportFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        let rows;
+        if (/\.(xlsx|xls)$/i.test(file.name)) {
+          if (!window.XLSX) throw new Error('XLSX library unavailable');
+          const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        } else {
+          rows = parseCsvText(await file.text());
+        }
+        buildImportPreview(rows, file.name);
+      } catch (err) {
+        showToast(t('invalid') + ' ' + (err?.message || ''), 'error');
+      } finally { input.value = ''; }
+    }
+    function buildImportPreview(rows, filename) {
+      const existingPhones = new Set(db.members.map(m => String(m.phone || '').replace(/\D/g, '')).filter(Boolean));
+      const existingCodes = new Set(db.members.map(m => String(m.code || '').toUpperCase()).filter(Boolean));
+      const seenPhones = new Set(), seenCodes = new Set();
+      const valid = [], duplicates = [], invalid = [];
+      for (const row of rows || []) {
+        const name = String(importField(row, ['name','nom','nom complet','fullname','الاسم','الاسم الكامل','الاسم الكامل للمشترك']) || '').trim();
+        const phone = String(importField(row, ['phone','telephone','tel','mobile','whatsapp','الهاتف','رقم الهاتف']) || '').trim();
+        const plan = parseImportPlan(importField(row, ['plan','formule','abonnement','subscription','نوع الاشتراك','الاشتراك']));
+        const start = parseImportDate(importField(row, ['start','debut','date debut','start date','بداية','بداية الاشتراك'])) || today();
+        let end = parseImportDate(importField(row, ['end','fin','date fin','end date','نهاية','نهاية الاشتراك']));
+        if (!end || end < start) end = datePlus(scheduledRenewal(start, start, plan), -1);
+        const rawPrice = String(importField(row, ['price','prix','tarif','montant','ثمن الاشتراك','الثمن']) || '').replace(/\s/g,'').replace(',', '.');
+        const price = rawPrice === '' ? planPrice(plan) : Number(rawPrice);
+        const rawPaid = String(importField(row, ['paid','paye','montant paye','verse','المبلغ المؤدى','المؤدى']) || '').replace(/\s/g,'').replace(',', '.');
+        const paidAmount = rawPaid === '' ? 0 : Number(rawPaid);
+        let code = String(importField(row, ['code','code membre','member code','رمز العضو','الرمز']) || '').trim().toUpperCase();
+        if (!name || !Number.isFinite(price) || price < 0 || !Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > price || !validExpenseDate(start) || !validExpenseDate(end)) {
+          invalid.push({ name: name || '—', phone }); continue;
+        }
+        const phoneKey = phone.replace(/\D/g, '');
+        if ((phoneKey && (existingPhones.has(phoneKey) || seenPhones.has(phoneKey))) || (code && (existingCodes.has(code) || seenCodes.has(code)))) {
+          duplicates.push({ name, phone, code }); continue;
+        }
+        if (!code) { do { code = memberCode(); } while (seenCodes.has(code)); }
+        if (phoneKey) seenPhones.add(phoneKey);
+        seenCodes.add(code);
+        valid.push({ id: uid(), name, phone, plan, originalStart: start, start, end, price, paidAmount, frozen: false, photo: '', code });
+      }
+      importPreview = { filename, valid, duplicates, invalid };
+      const box = document.getElementById('importPreviewBox');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+          <div class="surface-2 rounded-xl p-3"><div class="text-xl font-extrabold">${valid.length}</div><div class="text-xs muted">${t('importValid')}</div></div>
+          <div class="surface-2 rounded-xl p-3"><div class="text-xl font-extrabold">${duplicates.length}</div><div class="text-xs muted">${t('importDuplicates')}</div></div>
+          <div class="surface-2 rounded-xl p-3"><div class="text-xl font-extrabold">${invalid.length}</div><div class="text-xs muted">${t('importInvalid')}</div></div>
+        </div>
+        <div class="text-xs muted mb-3">${esc(filename)} · ${t('importPreview')}</div>
+        ${table([t('name'), t('phone'), t('plan'), t('end'), t('price'), t('paid'), t('memberCode')],
+          valid.slice(0, 20).map(m => [esc(m.name), `<span class="phone">${esc(m.phone || '—')}</span>`, t(m.plan), m.end, `<span class="money">${money(m.price)}</span>`, `<span class="money">${money(m.paidAmount)}</span>`, esc(m.code)]))}
+        ${valid.length > 20 ? `<div class="text-xs muted mt-2">+ ${valid.length - 20}</div>` : ''}
+        <div class="flex justify-end gap-2 mt-5">
+          ${btn(t('cancel'), "document.getElementById('modal').close()")}
+          <button type="button" class="btn btn-primary" ${valid.length ? '' : 'disabled'} onclick="confirmImport()">${t('importConfirm')} (${valid.length})</button>
+        </div>`;
+    }
+    function confirmImport() {
+      if (!importPreview || !importPreview.valid.length) return;
+      let paymentsCount = 0;
+      for (const item of importPreview.valid) {
+        const { paidAmount, ...member } = item;
+        db.members.push(member);
+        if (paidAmount > 0) {
+          db.payments.push({ id: uid(), member: member.id, amount: paidAmount, date: today(), method: 'cash' });
+          paymentsCount++;
+        }
+      }
+      logAudit('members.import', `${importPreview.filename} · ${importPreview.valid.length} ${t('members')} · ${paymentsCount} ${t('payments')}`);
+      const count = importPreview.valid.length;
+      importPreview = null;
+      persist();
+      document.getElementById('modal').close();
+      page = 'members'; render();
+      showToast(`${t('importDone')}: ${count}`);
+    }
+
+    // ---------------- Check-in / QR ----------------
+    function renderMemberQr(m) {
+      const el = document.getElementById('memberQr');
+      if (!el || !m) return;
+      el.innerHTML = '';
+      if (window.QRCode) new QRCode(el, { text: m.code || m.id, width: 100, height: 100, correctLevel: QRCode.CorrectLevel.M });
+      else el.innerHTML = `<div class="text-xs font-bold text-black">${esc(m.code || m.id)}</div>`;
+    }
+    function todayAttendance(memberId) {
+      return (db.attendance || []).find(a => a.member === memberId && a.date === today());
+    }
+    function renderCheckin(el) {
+      const todays = (db.attendance || []).filter(a => a.date === today()).slice().reverse();
+      el.innerHTML = heading(t('checkin'), t('attendanceToday') + ': ' + todays.length,
+        btn(t('scanQr'), 'startQrScanner()', 'btn-primary') +
+        `<label class="btn cursor-pointer">${t('scanQrImage')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="scanQrImage(this)"></label>` +
+        btn(t('stopScan'), 'stopQrScanner()')) + `
+        <div class="surface rounded-2xl p-5 mb-5">
+          <input id="checkinSearch" class="w-full" placeholder="${t('search')} · ${t('memberCode')}" value="${esc(checkinQuery)}"
+            oninput="checkinQuery=this.value;renderCheckinResults()" autofocus>
+          <div id="qr-reader" class="mt-4 overflow-hidden rounded-xl"></div>
+          <div id="checkinResults" class="mt-4"></div>
+        </div>
+        <div class="surface rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b" style="border-color:var(--line)"><h2 class="text-sm font-bold m-0">${t('attendanceToday')} (${todays.length})</h2></div>
+          ${table([t('member'), t('memberCode'), t('date'), t('status'), t('user')],
+            todays.map(a => {
+              const m = db.members.find(x => x.id === a.member);
+              return [esc(m?.name || '—'), esc(m?.code || ''), `${a.date} ${esc(a.time || '')}`, esc(a.status || ''), esc(a.by || '')];
+            }))}
+        </div>`;
+      renderCheckinResults();
+    }
+    function renderCheckinResults() {
+      const box = document.getElementById('checkinResults');
+      if (!box) return;
+      const q = checkinQuery.trim().toLowerCase();
+      let list = q
+        ? db.members.filter(m => (m.name + ' ' + m.phone + ' ' + (m.code || '') + ' ' + m.id).toLowerCase().includes(q))
+        : db.members.filter(m => ['active','soon'].includes(status(m))).slice(0, 8);
+      list = list.sort((a, b) => ((b.code || '').toLowerCase() === q) - ((a.code || '').toLowerCase() === q)).slice(0, 12);
+      box.innerHTML = list.map(m => {
+        const done = todayAttendance(m.id);
+        return `<div class="flex flex-wrap items-center gap-3 py-3 border-b last:border-0" style="border-color:var(--line)">
+          ${avatarMarkup(m)}
+          <div class="flex-1 min-w-[180px]">
+            <div class="font-semibold text-sm">${esc(m.name)} <span class="text-xs muted">${esc(m.code || '')}</span></div>
+            <div class="text-xs muted">${m.end} · ${t('debt')}: <span class="money">${money(debt(m))}</span>${done ? ' · ' + t('alreadyCheckedIn') + ' ' + esc(done.time || '') : ''}</div>
+          </div>
+          ${badge(m)}
+          ${done ? `<span class="badge badge-ok">${t('alreadyCheckedIn')}</span>` : btn(t('confirmCheckin'), `doCheckin('${m.id}')`, 'btn-sm btn-primary')}
+          ${btn(t('profile'), `profile('${m.id}')`, 'btn-sm')}
+        </div>`;
+      }).join('') || `<div class="py-8 text-center text-sm muted">${t('empty')}</div>`;
+    }
+    function doCheckin(id, override = false) {
+      const m = db.members.find(x => x.id === id);
+      if (!m) return;
+      if (todayAttendance(id)) { showToast(t('alreadyCheckedIn'), 'error'); return; }
+      const st = status(m);
+      if (['expired','frozen'].includes(st) && !override) {
+        show(t('checkin'), `<div class="p-6">
+          <p class="font-semibold text-sm">${esc(m.name)} · ${esc(m.code || '')}</p>
+          <p class="text-sm muted">${t('checkinBlocked')}</p>
+          <div class="flex flex-wrap justify-end gap-2 mt-5">
+            ${btn(t('cancel'), "document.getElementById('modal').close()")}
+            ${btn(t('renew'), `renewForm('${id}')`, 'btn-primary')}
+            ${btn(t('allowEntry'), `doCheckin('${id}',true)`, 'btn-danger')}
+          </div></div>`);
+        return;
+      }
+      const now = new Date();
+      const entry = {
+        id: uid(), member: id, date: today(),
+        time: String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0'),
+        status: st, debt: debt(m), by: actorName(), override: Boolean(override)
+      };
+      db.attendance.push(entry);
+      logAudit('member.checkin', `${m.name} (${m.code || ''}) · ${entry.date} ${entry.time} · ${st}${override ? ' · override' : ''}`);
+      persist();
+      const modal = document.getElementById('modal');
+      if (modal.open) modal.close();
+      if (page === 'checkin') renderContent(); else render();
+      showToast(`${t('checkinDone')}: ${m.name}`);
+    }
+    function handleScannedValue(decoded) {
+      const value = String(decoded || '').trim();
+      const m = db.members.find(x => x.code === value || x.id === value || String(x.phone || '').replace(/\D/g,'') === value.replace(/\D/g,''));
+      if (!m) { checkinQuery = value; page = 'checkin'; renderContent(); showToast(t('empty'), 'error'); return; }
+      checkinQuery = m.code || m.name;
+      page = 'checkin';
+      renderContent();
+      doCheckin(m.id);
+    }
+    async function scanQrImage(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (!window.Html5Qrcode) { showToast(t('invalid'), 'error'); return; }
+      await stopQrScanner();
+      try {
+        const scanner = new Html5Qrcode('qr-reader');
+        const decoded = await scanner.scanFile(file, true);
+        try { scanner.clear(); } catch {}
+        handleScannedValue(decoded);
+      } catch {
+        showToast(t('qrNotFoundInImage'), 'error');
+      }
+    }
+    async function startQrScanner() {
+      const box = document.getElementById('qr-reader');
+      if (!box) return;
+      if (!window.isSecureContext) {
+        show(t('scanQr'), `<div class="p-6">
+          <div class="surface-2 rounded-xl p-4 text-sm muted mb-5">${t('cameraHttpsRequired')}</div>
+          <label class="btn btn-primary cursor-pointer">${t('scanQrImage')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('modal').close();scanQrImage(this)"></label>
+        </div>`);
+        return;
+      }
+      if (!window.Html5Qrcode) { showToast(t('invalid'), 'error'); return; }
+      await stopQrScanner();
+      try {
+        qrScanner = new Html5Qrcode('qr-reader');
+        await qrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          async decoded => {
+            await stopQrScanner();
+            handleScannedValue(decoded);
+          },
+          () => {}
+        );
+      } catch (err) {
+        const msg = String(err?.message || err || '');
+        showToast(/NotAllowed|Permission|denied/i.test(msg) ? t('cameraPermissionDenied') : t('invalid') + ' ' + msg, 'error');
+      }
+    }
+    async function stopQrScanner() {
+      if (!qrScanner) return;
+      try { await qrScanner.stop(); } catch {}
+      try { qrScanner.clear(); } catch {}
+      qrScanner = null;
+      const box = document.getElementById('qr-reader');
+      if (box) box.innerHTML = '';
+    }
+
+    // ---------------- Daily cash desk ----------------
+    function cashdeskData(date) {
+      const payments = db.payments.filter(p => p.date === date);
+      const expenses = db.expenses.filter(x => x.date === date);
+      const byMethod = method => payments.filter(p => (p.method || 'cash') === method).reduce((s, p) => s + Number(p.amount || 0), 0);
+      const cashExpenses = expenses.filter(x => (x.method || 'cash') === 'cash').reduce((s, x) => s + Number(x.amount || 0), 0);
+      const income = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const expenseTotal = expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+      return {
+        payments, expenses, income, expenseTotal, net: income - expenseTotal,
+        cash: byMethod('cash'), transfer: byMethod('transfer'), card: byMethod('card'),
+        cashExpenses, expectedCash: byMethod('cash') - cashExpenses,
+        closing: (db.cashClosings || []).find(c => c.date === date)
+      };
+    }
+    function renderCashdesk(el) {
+      if (!cashDate) cashDate = today();
+      const d = cashdeskData(cashDate);
+      const lockedForReception = Boolean(d.closing && role === 'reception');
+      el.innerHTML = heading(t('cashdesk'), cashDate,
+        `<input type="date" class="!w-auto" value="${cashDate}" onchange="cashDate=this.value;renderContent()">`) + `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          ${metric(t('periodincome'), `<span class="money">${money(d.income)}</span>`, `${t('cash')}: ${money(d.cash)} · ${t('transfer')}: ${money(d.transfer)} · ${t('card')}: ${money(d.card)}`, 'arrow-down-left')}
+          ${metric(t('periodexpenses'), `<span class="money">${money(d.expenseTotal)}</span>`, `${t('cash')}: ${money(d.cashExpenses)}`, 'receipt')}
+          ${metric(t('periodbalance'), `<span class="money">${money(d.net)}</span>`, cashDate, 'wallet', d.net >= 0 ? 'text-emerald-600' : 'text-rose-600')}
+          ${metric(t('expectedCash'), `<span class="money">${money(d.expectedCash)}</span>`, `${money(d.cash)} - ${money(d.cashExpenses)}`, 'banknote')}
+        </div>
+        <div class="surface rounded-2xl p-6 mb-6">
+          <h2 class="text-base font-bold m-0 mb-1">${t('closeCashdesk')}</h2>
+          ${d.closing ? `<div class="surface-2 rounded-xl p-4 text-sm mb-4">
+              <strong>${t('cashClosed')}</strong> · ${esc(d.closing.closedAt || '')} · ${esc(d.closing.by || '')}<br>
+              ${t('expectedCash')}: <span class="money">${money(d.closing.expectedCash)}</span> ·
+              ${t('countedCash')}: <span class="money">${money(d.closing.countedCash)}</span> ·
+              ${t('cashDifference')}: <span class="money ${Number(d.closing.difference) === 0 ? 'text-emerald-600' : 'text-rose-600'}">${money(d.closing.difference)}</span>
+              ${d.closing.note ? `<div class="muted mt-1">${esc(d.closing.note)}</div>` : ''}
+            </div>` : ''}
+          ${lockedForReception ? `<p class="text-sm muted">${t('cashAlreadyClosed')}</p>` : `
+          <form onsubmit="saveCashClosing(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${field('countedCash', t('countedCash'), 'number', d.closing?.countedCash ?? Math.max(0, d.expectedCash), 'min="0" step="0.01"')}
+            <label class="grid gap-1.5 text-xs font-semibold md:col-span-1"><span>${t('note')}</span><input name="note" maxlength="180" value="${esc(d.closing?.note || '')}"></label>
+            <div class="flex items-end gap-2">
+              <button class="btn btn-primary">${t('closeCashdesk')}</button>
+              ${d.closing && role === 'owner' ? btn(t('reopenCashdesk'), `reopenCashClosing('${cashDate}')`, 'btn-danger') : ''}
+            </div>
+          </form>`}
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+          <div class="surface rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b" style="border-color:var(--line)"><h2 class="text-sm font-bold m-0">${t('payments')}</h2></div>
+            ${paymentTable(d.payments.slice().reverse())}
+          </div>
+          <div class="surface rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b" style="border-color:var(--line)"><h2 class="text-sm font-bold m-0">${t('expenses')}</h2></div>
+            ${expenseTable(d.expenses.slice().reverse())}
+          </div>
+        </div>
+        <div class="surface rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b" style="border-color:var(--line)"><h2 class="text-sm font-bold m-0">${t('closingHistory')}</h2></div>
+          ${table([t('date'), t('expectedCash'), t('countedCash'), t('cashDifference'), t('user')],
+            (db.cashClosings || []).slice().reverse().map(c => [
+              `<button type="button" class="underline font-semibold bg-transparent border-0 cursor-pointer" onclick="cashDate='${c.date}';renderContent()">${c.date}</button>`,
+              `<span class="money">${money(c.expectedCash)}</span>`,
+              `<span class="money">${money(c.countedCash)}</span>`,
+              `<span class="money">${money(c.difference)}</span>`,
+              esc(c.by || '')
+            ]))}
+        </div>`;
+    }
+    function saveCashClosing(e) {
+      const v = values(e);
+      const countedCash = Number(v.countedCash);
+      if (!Number.isFinite(countedCash) || countedCash < 0) { showToast(t('invalid'), 'error'); return; }
+      const d = cashdeskData(cashDate);
+      if (d.closing && role === 'reception') { showToast(t('cashAlreadyClosed'), 'error'); return; }
+      const closing = {
+        id: d.closing?.id || uid(), date: cashDate,
+        income: d.income, expenses: d.expenseTotal, net: d.net,
+        cash: d.cash, transfer: d.transfer, card: d.card, cashExpenses: d.cashExpenses,
+        expectedCash: d.expectedCash, countedCash,
+        difference: countedCash - d.expectedCash,
+        note: (v.note || '').trim(), by: actorName(), closedAt: new Date().toISOString()
+      };
+      const idx = db.cashClosings.findIndex(c => c.date === cashDate);
+      if (idx >= 0) db.cashClosings[idx] = closing; else db.cashClosings.push(closing);
+      logAudit('cashdesk.close', `${cashDate} · ${t('expectedCash')}: ${money(closing.expectedCash)} · ${t('countedCash')}: ${money(countedCash)} · ${t('cashDifference')}: ${money(closing.difference)}`);
+      persist(); renderContent(); showToast(t('cashClosed'));
+    }
+    function reopenCashClosing(date) {
+      if (role !== 'owner') return;
+      db.cashClosings = db.cashClosings.filter(c => c.date !== date);
+      logAudit('cashdesk.reopen', date);
+      persist(); renderContent(); showToast();
+    }
+
+    // ---------------- Audit ----------------
+    function renderAudit(el) {
+      if (role !== 'owner') { el.innerHTML = heading(t('audit'), t('invalid')); return; }
+      const q = auditQuery.trim().toLowerCase();
+      const list = (db.auditLog || []).slice().reverse().filter(a =>
+        !q || (a.actor + ' ' + a.action + ' ' + a.details + ' ' + a.at).toLowerCase().includes(q));
+      el.innerHTML = heading(t('audit'), `${list.length}`, btn(t('exportCsv'), 'exportAuditCsv()')) + `
+        <div class="surface rounded-2xl overflow-hidden">
+          <div class="p-4 border-b" style="border-color:var(--line)">
+            <input class="w-full" placeholder="${t('auditSearch')}" value="${esc(auditQuery)}" oninput="auditQuery=this.value;renderContent()">
+          </div>
+          ${table([t('date'), t('user'), t('action'), t('details')],
+            list.slice(0, 300).map(a => [
+              esc(String(a.at || '').replace('T', ' ').slice(0, 19)),
+              esc(a.actor || a.role || ''),
+              `<span class="badge badge-muted">${esc(a.action || '')}</span>`,
+              `<span class="muted">${esc(a.details || '')}</span>`
+            ]))}
+        </div>`;
+    }
+    function exportAuditCsv() {
+      const rows = [['date','user','role','action','details'],
+        ...(db.auditLog || []).map(a => [a.at, a.actor, a.role, a.action, a.details])];
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `audit-${today()}.csv`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    // ---------------- Local user accounts ----------------
+    async function hashPassword(password, salt) {
+      const text = salt + '::' + password;
+      if (window.crypto?.subtle) {
+        const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 120000, hash: 'SHA-256' }, key, 256);
+        return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2,'0')).join('');
+      }
+      let h1 = 0x811c9dc5, h2 = 0x01000193;
+      for (let i = 0; i < text.length; i++) { h1 = Math.imul(h1 ^ text.charCodeAt(i), 16777619); h2 = Math.imul(h2 + text.charCodeAt(i), 31); }
+      return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+    }
+    function accountsSettingsHtml() {
+      const accounts = db.accounts || [];
+      return `<div class="surface rounded-2xl p-6 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-1">
+          <h2 class="text-base font-bold m-0">${t('accounts')}</h2>
+          ${btn('+ ' + t('addAccount'), 'accountForm()', 'btn-primary btn-sm')}
+        </div>
+        <p class="text-xs muted mb-2">${t('localAccountsNote')}</p>
+        ${accounts.length ? '' : `<div class="surface-2 rounded-xl p-3 text-xs muted mb-4">${t('createOwnerFirst')}</div>`}
+        ${table([t('accountName'), t('email'), t('accountRole'), t('status'), t('actions')],
+          accounts.map(a => [
+            `<strong>${esc(a.name)}</strong>`, esc(a.email), t(a.role),
+            `<span class="badge ${a.active === false ? 'badge-bad' : 'badge-ok'}">${t(a.active === false ? 'accountInactive' : 'accountActive')}</span>`,
+            `<div class="flex flex-wrap gap-1.5">
+              ${btn(t('resetPassword'), `accountPasswordForm('${a.id}')`, 'btn-sm')}
+              ${currentAccount?.id === a.id ? '' : btn(t(a.active === false ? 'accountActive' : 'accountInactive'), `toggleAccount('${a.id}')`, 'btn-sm')}
+              ${currentAccount?.id === a.id ? '' : btn(t('remove'), `deleteAccount('${a.id}')`, 'btn-sm btn-danger')}
+            </div>`
+          ]))}
+      </div>`;
+    }
+    function accountForm() {
+      const first = !(db.accounts || []).length;
+      form(t('addAccount'),
+        field('name', t('accountName')) +
+        field('email', t('email'), 'email') +
+        field('password', t('password'), 'password', '', 'autocomplete="new-password" minlength="6"') +
+        selectField('role', t('accountRole'),
+          first ? [['owner', t('owner')]] : [['reception', t('reception')], ['owner', t('owner')]],
+          first ? 'owner' : 'reception'),
+        'saveAccount(event)');
+    }
+    async function saveAccount(e) {
+      const v = values(e);
+      const email = String(v.email || '').trim().toLowerCase();
+      const password = String(v.password || '');
+      if (!v.name.trim() || !email.includes('@')) { showToast(t('invalid'), 'error'); return; }
+      if (password.length < 6) { showToast(t('passwordTooShort'), 'error'); return; }
+      if ((db.accounts || []).some(a => a.email === email)) { showToast(t('emailAlreadyUsed'), 'error'); return; }
+      const salt = uid() + uid();
+      const account = {
+        id: uid(), name: v.name.trim(), email,
+        role: v.role === 'owner' ? 'owner' : 'reception',
+        salt, passwordHash: await hashPassword(password, salt),
+        active: true, createdAt: new Date().toISOString()
+      };
+      db.accounts.push(account);
+      logAudit('account.create', `${account.name} (${account.email}) · ${account.role}`);
+      if (!currentAccount && account.role === 'owner') {
+        currentAccount = account; role = 'owner';
+        try { sessionStorage.setItem('atlas-account-id', account.id); } catch {}
+      }
+      persist();
+      document.getElementById('modal').close(); render(); showToast();
+    }
+    function accountPasswordForm(id) {
+      form(t('resetPassword'),
+        field('password', t('password'), 'password', '', 'autocomplete="new-password" minlength="6"'),
+        `saveAccountPassword(event,'${id}')`);
+    }
+    async function saveAccountPassword(e, id) {
+      const v = values(e), account = db.accounts.find(a => a.id === id);
+      if (!account) return;
+      if (String(v.password || '').length < 6) { showToast(t('passwordTooShort'), 'error'); return; }
+      account.salt = uid() + uid();
+      account.passwordHash = await hashPassword(String(v.password), account.salt);
+      logAudit('account.password', `${account.name} (${account.email})`);
+      persist(); document.getElementById('modal').close(); render(); showToast();
+    }
+    function toggleAccount(id) {
+      const account = db.accounts.find(a => a.id === id);
+      if (!account || currentAccount?.id === id) return;
+      if (account.role === 'owner' && account.active !== false && db.accounts.filter(a => a.role === 'owner' && a.active !== false).length <= 1) {
+        showToast(t('invalid'), 'error'); return;
+      }
+      account.active = account.active === false;
+      logAudit(account.active ? 'account.activate' : 'account.deactivate', `${account.name} (${account.email})`);
+      persist(); render(); showToast();
+    }
+    function deleteAccount(id) {
+      const account = db.accounts.find(a => a.id === id);
+      if (!account || currentAccount?.id === id) return;
+      if (account.role === 'owner' && db.accounts.filter(a => a.role === 'owner' && a.active !== false).length <= 1) {
+        showToast(t('invalid'), 'error'); return;
+      }
+      db.accounts = db.accounts.filter(a => a.id !== id);
+      logAudit('account.delete', `${account.name} (${account.email})`);
+      persist(); render(); showToast();
+    }
+    function renderLocalLogin() {
+      applyTheme();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.body.dir = document.documentElement.dir;
+      document.getElementById('app').innerHTML = `
+        <div class="min-h-screen flex items-center justify-center p-4">
+          <div class="surface rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-xl">
+            <div class="flex items-center justify-between mb-6">
+              <div class="flex items-center gap-3">
+                <img src="${esc(db.settings.logo || DEFAULT_LOGO)}" alt="Logo" class="w-11 h-11 rounded-xl object-cover">
+                <div><div class="font-extrabold text-base">${esc(db.settings.gym)}</div><div class="text-xs muted">${t('accounts')}</div></div>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="changeLang()">${lang === 'ar' ? 'FR' : 'عربي'}</button>
+            </div>
+            <h1 class="text-xl font-extrabold m-0 mb-1">${t('loginTitle')}</h1>
+            <p class="text-xs muted mb-5">${t('loginSubtitle')}</p>
+            <form onsubmit="localLogin(event)" class="grid gap-4">
+              ${field('email', t('email'), 'email', '', 'autocomplete="email"')}
+              ${field('password', t('password'), 'password', '', 'autocomplete="current-password"')}
+              <button type="submit" class="btn btn-primary w-full py-2.5">${t('signIn')}</button>
+            </form>
+          </div>
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    async function localLogin(e) {
+      const v = values(e);
+      const email = String(v.email || '').trim().toLowerCase();
+      const account = (db.accounts || []).find(a => a.email === email && a.active !== false);
+      if (!account || await hashPassword(String(v.password || ''), account.salt) !== account.passwordHash) {
+        showToast(t('wrongCredentials'), 'error'); return;
+      }
+      currentAccount = account; role = account.role; page = 'dashboard';
+      try { sessionStorage.setItem('atlas-account-id', account.id); } catch {}
+      logAudit('account.login', `${account.name} (${account.email})`);
+      persist(); render(); showToast(`${t('welcome')} ${account.name}`);
+    }
+    function localLogout() {
+      if (currentAccount) logAudit('account.logout', `${currentAccount.name} (${currentAccount.email})`);
+      currentAccount = null;
+      try { sessionStorage.removeItem('atlas-account-id'); } catch {}
+      persist(); render();
+    }
+
+    // ---------------- PWA ----------------
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+    async function installPwa() {
+      if (!deferredInstallPrompt) { showToast(t('pwaNote')); return; }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    }
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+
+
+    ensureV2();
+    render();
+    bootCloud();
+  </script>
+</body>
+</html>
